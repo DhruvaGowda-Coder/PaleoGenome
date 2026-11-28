@@ -100,7 +100,7 @@ export function CinematicWildlifeStage({ currentStage }: CinematicWildlifeStageP
             established right-anchored desktop composition. */}
         <div
           className="absolute inset-0 bg-cover bg-left md:bg-right filter brightness-[1.02] contrast-[1.06] saturate-[1.04]"
-          style={{ backgroundImage: "url('/media/images/african_elephant.jpg')" }}
+          style={{ backgroundImage: "url('/media/images/african_elephant_4k_richer_herd.webp')" }}
         />
 
         {/* Atmospheric top blend for entrance vibe & seamless navbar integration */}
