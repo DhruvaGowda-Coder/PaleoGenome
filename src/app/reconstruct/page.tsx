@@ -45,7 +45,7 @@ function getApiUrl() {
   if (typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname)) {
     return "http://127.0.0.1:8000";
   }
-  return "";
+  return "https://paleogenome-api.onrender.com";
 }
 
 const WINDOW_SIZES = [48, 96, 180];
