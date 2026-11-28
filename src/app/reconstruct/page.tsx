@@ -1,12 +1,58 @@
 "use client";
 
 import React, { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { WorkspaceShell } from "@/components/app/WorkspaceShell";
 import { StyledDropdown } from "@/components/app/StyledDropdown";
 import { parseFastaText } from "@/lib/paleogenome/fasta";
 import type { DNASequenceRecord } from "@/lib/paleogenome/types";
+import { AlertCircle, ArrowRight, LoaderCircle, Play } from "lucide-react";
+import benchmark from "../../../public/data/imputation-benchmark.json";
+
+type ReconstructionOutput = {
+  originalSequence: string;
+  reconstructedSequence: string;
+  totalRepairedBases: number;
+  overallConfidence: number | null;
+  outputNote: string;
+};
+
+type ModelHealth = { modelLoaded?: boolean; device?: string; note?: string };
+type ReferenceCandidate = {
+  candidateSequence: string;
+  livingRelative: string;
+  referenceAccession: string;
+  alignmentCoveragePercent: number;
+  alignmentIdentityPercent: number;
+  basesTransferred: number;
+  unresolvedPositions: number[];
+  note: string;
+};
+
+type SavedRun = {
+  sequence: string;
+  neural?: ReconstructionOutput;
+  reference?: ReferenceCandidate;
+  maskedTruth?: Array<{ index: number; base: string }>;
+  updatedAt: string;
+};
+
+const SAVED_RUN_KEY = "paleogenome-current-run";
+
+function getApiUrl() {
+  const configured = process.env.NEXT_PUBLIC_RECONSTRUCTION_API_URL;
+  if (configured) return configured.replace(/\/$/, "");
+  if (typeof window !== "undefined" && ["localhost", "127.0.0.1"].includes(window.location.hostname)) {
+    return "http://127.0.0.1:8000";
+  }
+  return "";
+}
 
 const WINDOW_SIZES = [48, 96, 180];
+const relativeTransferScores = Object.values(benchmark.bySpecies).map((item) => item.methods.sister_reference.accuracy * 100);
+const relativeTransferRange = `${Math.min(...relativeTransferScores).toFixed(1)}%–${Math.max(...relativeTransferScores).toFixed(1)}%`;
+const relativeTransferOverall = `${(benchmark.overall.sister_reference.accuracy * 100).toFixed(2)}%`;
+const neuralBenchmarkAccuracy = `${(benchmark.overall.neural.accuracy * 100).toFixed(2)}%`;
 const BASE_STYLE: Record<string, string> = {
   A: "bg-emerald-100 text-emerald-950 border-emerald-300",
   C: "bg-blue-100 text-blue-950 border-blue-300",
@@ -29,6 +75,30 @@ export default function ReconstructionPage() {
     window.sessionStorage.removeItem("paleogenome-demo-run");
   }, []);
 
+  function clearSavedRun() {
+    runVersion.current += 1;
+    window.sessionStorage.removeItem(SAVED_RUN_KEY);
+    window.dispatchEvent(new Event("paleogenome-run-updated"));
+  }
+
+  function saveRun(sequenceForRun: string, update: Partial<Pick<SavedRun, "neural" | "reference" | "maskedTruth">>) {
+    let previous: SavedRun | null = null;
+    try {
+      const stored = window.sessionStorage.getItem(SAVED_RUN_KEY);
+      if (stored) previous = JSON.parse(stored) as SavedRun;
+    } catch {
+      previous = null;
+    }
+    const next: SavedRun = {
+      sequence: sequenceForRun,
+      ...(previous?.sequence === sequenceForRun ? previous : {}),
+      ...update,
+      updatedAt: new Date().toISOString(),
+    };
+    window.sessionStorage.setItem(SAVED_RUN_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event("paleogenome-run-updated"));
+  }
+
   const [records, setRecords] = useState<DNASequenceRecord[]>([]);
   const [activeId, setActiveId] = useState("");
   const [manualText, setManualText] = useState("");
@@ -37,9 +107,19 @@ export default function ReconstructionPage() {
   const [maskStart, setMaskStart] = useState("");
   const [maskEnd, setMaskEnd] = useState("");
   const [maskError, setMaskError] = useState("");
+  const [modelAvailable, setModelAvailable] = useState(false);
+  const [modelDevice, setModelDevice] = useState("");
+  const [isReconstructing, setIsReconstructing] = useState(false);
+  const [reconstructionError, setReconstructionError] = useState("");
+  const [reconstructionOutput, setReconstructionOutput] = useState<ReconstructionOutput | null>(null);
+  const [referenceOptions, setReferenceOptions] = useState<Array<{ value: string; label: string }>>([]);
+  const [selectedReferenceSpecies, setSelectedReferenceSpecies] = useState("mammoth");
+  const [referenceCandidate, setReferenceCandidate] = useState<ReferenceCandidate | null>(null);
+  const [referenceError, setReferenceError] = useState("");
   const [windowSize, setWindowSize] = useState(96);
   const [windowStart, setWindowStart] = useState(0);
   const inputCounter = useRef(0);
+  const runVersion = useRef(0);
   const activeRecord = records.find((record) => record.localId === activeId) ?? null;
   const sequence = activeRecord?.sequence ?? "";
   const visibleSequence = useMemo(
@@ -57,18 +137,52 @@ export default function ReconstructionPage() {
     return { ...counts, gcPercent };
   }, [sequence]);
 
+  useEffect(() => {
+    const apiUrl = getApiUrl();
+    if (!apiUrl) return;
+    const controller = new AbortController();
+    fetch(`${apiUrl}/`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Inference service is unavailable");
+        return (await response.json()) as ModelHealth;
+      })
+      .then((health) => {
+        setModelAvailable(Boolean(health.modelLoaded));
+        setModelDevice(health.device ?? "");
+      })
+      .catch(() => setModelAvailable(false));
+    fetch(`${apiUrl}/api/species`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Reference catalog is unavailable");
+        return (await response.json()) as Record<string, { commonName?: string; scientificName?: string; livingRelative?: string }>;
+      })
+      .then((species) => {
+        const options = Object.entries(species).map(([id, item]) => ({ value: id, label: `${item.commonName ?? id} · ${item.livingRelative ?? "living relative"}` }));
+        setReferenceOptions(options);
+        if (options.length && !options.some((option) => option.value === selectedReferenceSpecies)) setSelectedReferenceSpecies(options[0].value);
+      })
+      .catch(() => setReferenceOptions([]));
+    return () => controller.abort();
+  }, []);
+
   function activateRecord(record: DNASequenceRecord) {
+    clearSavedRun();
     setActiveId(record.localId);
     setMaskedPositions(new Set());
     setWindowStart(0);
     setMaskStart("");
     setMaskEnd("");
     setMaskError("");
+    setReconstructionOutput(null);
+    setReconstructionError("");
+    setReferenceCandidate(null);
+    setReferenceError("");
   }
 
   function receiveRecords(nextRecords: DNASequenceRecord[], errors: string[]) {
     setParseErrors(errors);
     if (!nextRecords.length) return;
+    clearSavedRun();
     const identified = nextRecords.map((record, index) => ({ ...record, localId: `browser-input-${++inputCounter.current}-${index}` }));
     setRecords((current) => current.length && nextRecords[0].source === "manual" ? [...current, ...identified] : identified);
     setActiveId(identified[0].localId);
@@ -76,6 +190,10 @@ export default function ReconstructionPage() {
     setWindowStart(0);
     setMaskStart("");
     setMaskEnd("");
+    setReconstructionOutput(null);
+    setReconstructionError("");
+    setReferenceCandidate(null);
+    setReferenceError("");
   }
 
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
@@ -113,11 +231,15 @@ export default function ReconstructionPage() {
       next.add(index);
     }
     setMaskedPositions(next);
+    clearSavedRun();
     setMaskError("");
+    setReconstructionOutput(null);
+    setReferenceCandidate(null);
     setWindowStart(Math.floor((start - 1) / windowSize) * windowSize);
   }
 
   function clearWorkspace() {
+    clearSavedRun();
     setRecords([]);
     setActiveId("");
     setMaskedPositions(new Set());
@@ -125,6 +247,98 @@ export default function ReconstructionPage() {
     setMaskError("");
     setManualText("");
     setWindowStart(0);
+    setReconstructionOutput(null);
+    setReconstructionError("");
+    setReferenceCandidate(null);
+    setReferenceError("");
+  }
+
+  function getMaskedRegions() {
+    const positions = new Set(maskedPositions);
+    for (let index = 0; index < sequence.length; index += 1) {
+      if (!isCanonical(sequence[index])) positions.add(index);
+    }
+    const sorted = Array.from(positions).sort((a, b) => a - b);
+    const regions: Array<{ start: number; end: number }> = [];
+    for (const position of sorted) {
+      const previous = regions[regions.length - 1];
+      if (previous && previous.end === position) previous.end = position + 1;
+      else regions.push({ start: position + 1, end: position + 1 });
+    }
+    return regions;
+  }
+
+  function getDisplayedInputSequence() {
+    const submitted = sequence.split("");
+    for (const region of getMaskedRegions()) {
+      for (let index = region.start - 1; index < region.end; index += 1) submitted[index] = "N";
+    }
+    return submitted.join("");
+  }
+
+  function getMaskedTruth() {
+    return Array.from(maskedPositions).sort((a, b) => a - b).map((index) => ({ index, base: sequence[index] }));
+  }
+
+  async function runReconstruction() {
+    if (!sequence || !modelAvailable || isReconstructing) return;
+    const apiUrl = getApiUrl();
+    if (!apiUrl) return;
+    setIsReconstructing(true);
+    setReconstructionError("");
+    setReconstructionOutput(null);
+    clearSavedRun();
+    const requestVersion = runVersion.current;
+    const regions = getMaskedRegions();
+    const submitted = getDisplayedInputSequence().split("");
+    try {
+      const response = await fetch(`${apiUrl}/api/reconstruct`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sequence, maskedRegions: regions }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || `Inference failed (${response.status}).`);
+      if (requestVersion !== runVersion.current) return;
+      const output = data as ReconstructionOutput;
+      setReconstructionOutput(output);
+      saveRun(submitted.join(""), { neural: output, maskedTruth: getMaskedTruth() });
+    } catch (error) {
+      if (requestVersion === runVersion.current) setReconstructionError(error instanceof Error ? error.message : "The reconstruction request failed.");
+    } finally {
+      setIsReconstructing(false);
+    }
+  }
+
+  async function runReferenceCandidate() {
+    if (!sequence || !selectedReferenceSpecies || !referenceOptions.length || isReconstructing) return;
+    const apiUrl = getApiUrl();
+    if (!apiUrl) return;
+    setIsReconstructing(true);
+    setReferenceError("");
+    setReferenceCandidate(null);
+    const regions = getMaskedRegions();
+    const submitted = getDisplayedInputSequence().split("");
+    if (reconstructionOutput) saveRun(submitted.join(""), { neural: reconstructionOutput, reference: undefined, maskedTruth: getMaskedTruth() });
+    else clearSavedRun();
+    const requestVersion = runVersion.current;
+    try {
+      const response = await fetch(`${apiUrl}/api/reference-complete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sequence, speciesId: selectedReferenceSpecies, maskedRegions: regions }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || `Reference comparison failed (${response.status}).`);
+      if (requestVersion !== runVersion.current) return;
+      const candidate = data as ReferenceCandidate;
+      setReferenceCandidate(candidate);
+      saveRun(submitted.join(""), { reference: candidate, maskedTruth: getMaskedTruth() });
+    } catch (error) {
+      if (requestVersion === runVersion.current) setReferenceError(error instanceof Error ? error.message : "The relative-reference comparison failed.");
+    } finally {
+      setIsReconstructing(false);
+    }
   }
 
   const rangeEnd = Math.min(sequence.length, windowStart + windowSize);
@@ -137,16 +351,16 @@ export default function ReconstructionPage() {
         <div className="mb-8 max-w-3xl">
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-teal-800">DNA reconstruction</p>
           <h1 className="font-serif text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">Sequence workspace</h1>
-          <p className="mt-3 text-base leading-7 text-slate-700">Load a real FASTA sequence to inspect its bases and create a reversible masking experiment. Sequence handling stays in this browser.</p>
+          <p className="mt-3 text-base leading-7 text-slate-700">Load a real FASTA sequence to inspect its bases and create a reversible masking experiment. Uploads are read in this browser; running a method sends the sequence to the configured inference service, which does not save it.</p>
         </div>
 
         <section aria-labelledby="sequence-guide" className="mb-6 rounded-2xl border border-teal-200 bg-teal-50 p-5 sm:p-6">
           <h2 id="sequence-guide" className="text-lg font-semibold text-slate-950">What is a DNA sequence?</h2>
           <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-700">It is the order of DNA building blocks written as letters: <strong>A, C, G, and T</strong>. For example, <code className="rounded bg-white px-1.5 py-0.5 font-mono text-slate-900">ACGTTG</code> is six bases. <strong>N</strong> means a base is unknown in the input; purple letters mark other ambiguity codes.</p>
           <ol className="mt-4 grid gap-3 text-sm leading-6 text-slate-700 md:grid-cols-3">
-            <li className="rounded-xl border border-teal-100 bg-white/80 p-3"><strong className="text-slate-950">1. Load a sequence.</strong> Paste a DNA sequence or open a FASTA file from a source you trust.</li>
-            <li className="rounded-xl border border-teal-100 bg-white/80 p-3"><strong className="text-slate-950">2. Mask a region.</strong> Enter start and end coordinates. Orange N marks bases hidden for the experiment; gray N was already unknown.</li>
-            <li className="rounded-xl border border-teal-100 bg-white/80 p-3"><strong className="text-slate-950">3. Reconstruct with a model.</strong> This is unavailable until a trained model and inference service are connected.</li>
+            <li className="rounded-xl border border-teal-100 bg-white/80 p-3"><strong className="text-slate-950">1. Load a FASTA file.</strong> Use your own file or the <a className="font-semibold text-teal-900 underline underline-offset-2" href="/examples/woolly-mammoth-NC_007596.2.fasta" download>real woolly mammoth reference</a> (NCBI NC_007596.2). It is a practice reference, not raw ancient reads or independent test data.</li>
+            <li className="rounded-xl border border-teal-100 bg-white/80 p-3"><strong className="text-slate-950">2. Hide known bases.</strong> Choose start/end positions in the loaded sequence and click Mask region. For the practice FASTA, try 500–549. The original bases are kept locally for scoring.</li>
+            <li className="rounded-xl border border-teal-100 bg-white/80 p-3"><strong className="text-slate-950">3. Run and compare.</strong> Run the neural model, then open Model Results to see its match rate only on the bases you hid. Natural N bases have no known truth and are not scored.</li>
           </ol>
         </section>
 
@@ -154,7 +368,7 @@ export default function ReconstructionPage() {
           <section aria-labelledby="source-heading" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="mb-5">
               <h2 id="source-heading" className="text-lg font-semibold text-slate-950">Sequence input</h2>
-              <p className="mt-1 text-sm text-slate-600">No curated datasets are connected. Files and pasted sequences are parsed locally in this browser.</p>
+              <p className="mt-1 text-sm text-slate-600">Choose a FASTA file or paste a sequence. Input is parsed in this browser; it is sent to the configured inference service only when you run a method.</p>
             </div>
             <div>
               <FieldLabel htmlFor="fasta-file">Upload FASTA file</FieldLabel>
@@ -164,7 +378,7 @@ export default function ReconstructionPage() {
 
             <div className="mt-6 border-t border-slate-200 pt-5">
               <FieldLabel htmlFor="manual-sequence">Or paste a DNA sequence</FieldLabel>
-              <textarea id="manual-sequence" value={manualText} onChange={(event) => setManualText(event.target.value)} rows={4} spellCheck={false} placeholder={">optional_identifier description\nACGTNRY..."} className="w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20" />
+              <textarea id="manual-sequence" value={manualText} onChange={(event) => { setManualText(event.target.value); clearSavedRun(); }} rows={4} spellCheck={false} placeholder={">optional_identifier description\nACGTNRY..."} className="w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2.5 font-mono text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20" />
               <button type="button" onClick={loadManualSequence} className="mt-3 rounded-lg bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">Load sequence locally</button>
             </div>
 
@@ -180,13 +394,30 @@ export default function ReconstructionPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.14em] text-teal-900">Model status</p>
-                <h2 className="mt-1 text-xl font-semibold text-slate-950">Model not connected</h2>
+                <h2 className="mt-1 text-xl font-semibold text-slate-950">{modelAvailable ? "Experimental model online" : "Inference service offline"}</h2>
               </div>
-              <span aria-hidden="true" className="mt-1 h-3 w-3 rounded-full bg-slate-400" />
+              <span aria-hidden="true" className={`mt-1 h-3 w-3 rounded-full ${modelAvailable ? "bg-amber-500" : "bg-slate-400"}`} />
             </div>
-            <p className="mt-3 text-sm leading-6 text-slate-700">No trained model or inference service is connected. You can inspect a real sequence and mask a region, but this page will not generate predictions until genuine model outputs are available.</p>
-            <button type="button" disabled className="mt-5 w-full cursor-not-allowed rounded-lg bg-slate-300 px-4 py-3 text-sm font-semibold text-slate-600" aria-describedby="model-disabled-note">Reconstruction unavailable</button>
-            <p id="model-disabled-note" className="mt-2 text-xs text-slate-600">No predictions, confidence scores, or accuracy values are being generated.</p>
+            <p className="mt-3 text-sm leading-6 text-slate-700">Experimental CNN + BiGRU base-filling model. Held-out synthetic masked-base score: {neuralBenchmarkAccuracy}; not validated on ancient reads and not a species classifier. {modelAvailable ? `Connected on ${modelDevice || "the local service"}.` : "Start the local Python service to run it."}</p>
+            <button type="button" onClick={runReconstruction} disabled={!modelAvailable || !sequence || isReconstructing} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-800 px-4 py-3 text-sm font-semibold text-white hover:bg-teal-900 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600">
+              {isReconstructing ? <><LoaderCircle className="h-4 w-4 animate-spin" /> Running baseline…</> : <><Play className="h-4 w-4" /> Run experimental baseline</>}
+            </button>
+            {!modelAvailable && <p className="mt-2 text-xs text-slate-600">For local testing, start the backend using the instructions in README. A public deployment needs a separately hosted inference service and its URL configured.</p>}
+            {reconstructionError && <p role="alert" className="mt-3 flex gap-2 rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900"><AlertCircle className="h-4 w-4 shrink-0" />{reconstructionError}</p>}
+            {reconstructionOutput && <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">Filled {reconstructionOutput.totalRepairedBases.toLocaleString()} unknown positions. Mean model score: {reconstructionOutput.overallConfidence === null ? "not available" : `${reconstructionOutput.overallConfidence.toFixed(1)}%`}. This probability is uncalibrated and is not an accuracy estimate.</div>}
+            {referenceOptions.length > 0 && (
+              <div className="mt-5 border-t border-teal-900/10 pt-4">
+                <p className="text-sm font-semibold text-slate-900">Reference-guided candidate</p>
+                <p className="mt-1 text-xs leading-5 text-slate-700">Copies aligned bases from the chosen living relative. It scored {relativeTransferOverall} overall on the synthetic gap test ({relativeTransferRange} by taxon); this is not a trained-model or real-sample accuracy score.</p>
+                <div className="mt-3">
+                  <FieldLabel htmlFor="reference-species">Target taxon for relative comparison</FieldLabel>
+                  <StyledDropdown id="reference-species" value={selectedReferenceSpecies} onChange={(value) => { runVersion.current += 1; setSelectedReferenceSpecies(value); setReferenceCandidate(null); if (reconstructionOutput) saveRun(getDisplayedInputSequence(), { neural: reconstructionOutput, reference: undefined, maskedTruth: getMaskedTruth() }); else clearSavedRun(); }} options={referenceOptions} />
+                </div>
+                <button type="button" onClick={runReferenceCandidate} disabled={!sequence || isReconstructing} className="mt-3 w-full rounded-lg border border-teal-800 bg-white px-4 py-2.5 text-sm font-semibold text-teal-900 hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50">Compare with living-relative reference</button>
+                {referenceError && <p role="alert" className="mt-2 text-xs text-rose-800">{referenceError}</p>}
+                {referenceCandidate && <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs leading-5 text-slate-800"><p className="font-semibold">Candidate based on {referenceCandidate.livingRelative}</p><p>Reference: {referenceCandidate.referenceAccession} · aligned coverage {referenceCandidate.alignmentCoveragePercent.toFixed(1)}% · identity on visible bases {referenceCandidate.alignmentIdentityPercent.toFixed(1)}% · copied {referenceCandidate.basesTransferred} bases · {referenceCandidate.unresolvedPositions.length} unknowns left unresolved.</p><details className="mt-2 rounded border border-sky-200 bg-white p-2"><summary className="cursor-pointer font-semibold">View candidate sequence</summary><pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px]">{referenceCandidate.candidateSequence.match(/.{1,80}/g)?.join("\n")}</pre></details><p className="mt-2">This is a living-relative sequence transfer, not an ancestral prediction.</p></div>}
+              </div>
+            )}
           </aside>
         </div>
 
@@ -267,12 +498,12 @@ export default function ReconstructionPage() {
               <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(260px,0.7fr)]">
                 <div className="rounded-xl border border-slate-200 p-4">
                   <h3 className="font-semibold text-slate-950">Experimental masking</h3>
-                  <p className="mt-1 text-sm leading-6 text-slate-600">Select a 1-based region of known A/C/G/T bases. The original sequence remains in local memory; masked positions display as orange N and are not predictions.</p>
+                  <p className="mt-1 text-sm leading-6 text-slate-600">Select a 1-based region of known A/C/G/T bases. The page keeps the original letters to score your hidden positions; orange N marks the input sent for reconstruction, not a prediction.</p>
                   <div className="mt-4 flex flex-wrap items-end gap-3">
                     <div><FieldLabel htmlFor="mask-start">Start position</FieldLabel><input id="mask-start" type="number" min="1" max={sequence.length} value={maskStart} onChange={(event) => setMaskStart(event.target.value)} style={{ colorScheme: "light" }} className="w-32 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 shadow-sm placeholder:text-slate-400 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20" /></div>
                     <div><FieldLabel htmlFor="mask-end">End position</FieldLabel><input id="mask-end" type="number" min="1" max={sequence.length} value={maskEnd} onChange={(event) => setMaskEnd(event.target.value)} style={{ colorScheme: "light" }} className="w-32 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950 shadow-sm placeholder:text-slate-400 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20" /></div>
                     <button type="button" onClick={applyMask} className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700">Mask region</button>
-                    <button type="button" onClick={() => { setMaskedPositions(new Set()); setMaskError(""); }} disabled={maskedPositions.size === 0} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45">Restore all</button>
+                    <button type="button" onClick={() => { setMaskedPositions(new Set()); setMaskError(""); setReconstructionOutput(null); setReferenceCandidate(null); clearSavedRun(); }} disabled={maskedPositions.size === 0} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45">Restore all</button>
                   </div>
                   {maskError && <p role="alert" className="mt-3 text-sm text-rose-800">{maskError}</p>}
                   <p className="mt-3 text-xs text-slate-600">{maskedPositions.size.toLocaleString()} artificially masked position{maskedPositions.size === 1 ? "" : "s"} · N in gray is naturally present in the input.</p>
@@ -280,7 +511,20 @@ export default function ReconstructionPage() {
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <h3 className="font-semibold text-slate-950">Reconstruction results</h3>
                   <p className="mt-2 text-sm leading-6 text-slate-600">No model output is available yet. Masking only hides selected bases; it does not predict replacements.</p>
-                  <div className="mt-4 rounded-lg border border-dashed border-slate-300 bg-white px-4 py-5 text-sm leading-6 text-slate-600">Real predictions and confidence scores will appear here after a trained model and inference service are connected.</div>
+                  {reconstructionOutput ? (
+                    <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+                      <p className="font-semibold">Experimental CNN + BiGRU output</p>
+                      <p className="mt-1">Filled {reconstructionOutput.totalRepairedBases.toLocaleString()} unknown positions. The model score is uncalibrated. In held-out synthetic masking, the checkpoint scored {neuralBenchmarkAccuracy}; no real ancient-read accuracy has been measured.</p>
+                      <details className="mt-3 rounded-lg border border-amber-300 bg-white p-3">
+                        <summary className="cursor-pointer font-semibold">View predicted sequence</summary>
+                        <pre className="mt-3 max-h-56 overflow-auto whitespace-pre-wrap break-all font-mono text-xs text-slate-800">{reconstructionOutput.reconstructedSequence.match(/.{1,80}/g)?.join("\n")}</pre>
+                      </details>
+                      <Link href="/results" className="mt-3 inline-flex items-center gap-1 font-semibold text-teal-900 underline underline-offset-2">View this run’s comparison <ArrowRight className="h-3.5 w-3.5" /></Link>
+                    </div>
+                  ) : (
+                    <div className="mt-4 rounded-lg border border-dashed border-slate-300 bg-white px-4 py-5 text-sm leading-6 text-slate-600">Mask a known region or load a sequence containing N, then use the experimental baseline above. It predicts unknowns from local sequence context.</div>
+                  )}
+                  {referenceCandidate && <p className="mt-3 text-xs leading-5 text-slate-700">A separate relative-based candidate is also available above. It copies from {referenceCandidate.livingRelative} and leaves unaligned positions unknown.</p>}
                 </div>
               </div>
             </>

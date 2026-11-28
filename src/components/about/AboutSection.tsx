@@ -43,19 +43,19 @@ export function AboutSection({ onOpenCredits }: AboutSectionProps) {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
               <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5">
                 <ShieldCheck className="w-5 h-5 text-[#1ec2a4] mb-2" />
-                <h4 className="font-serif text-base font-bold text-white">Photorealistic Wildlife</h4>
+                <h4 className="font-serif text-base font-bold text-white">Sourced Wildlife Media</h4>
                 <p className="text-xs text-white/60 mt-1 leading-relaxed">
-                  Strictly zero synthetic AI animal avatars or cheap 3D models. Built with authentic footage and
-                  photography from world-class nature documentary archives.
+                  Living animals use credited footage and photographs. Extinct animals are represented with sourced
+                  fossil, museum, and historical images.
                 </p>
               </div>
 
               <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5">
                 <Terminal className="w-5 h-5 text-[#38bdf8] mb-2" />
-                <h4 className="font-serif text-base font-bold text-white">100% Offline Demonstration</h4>
+                <h4 className="font-serif text-base font-bold text-white">Local Media Files</h4>
                 <p className="text-xs text-white/60 mt-1 leading-relaxed">
-                  All videos and imagery are downloaded locally into the workspace for dependable, low-latency
-                  presentation in university auditoriums and evaluations.
+                  Media files are included with the site. The DNA analysis service is a separate connection and its
+                  current research limits are shown in the workspace.
                 </p>
               </div>
             </div>
@@ -67,7 +67,7 @@ export function AboutSection({ onOpenCredits }: AboutSectionProps) {
                 className="inline-flex items-center gap-3 px-6 py-3.5 rounded-2xl bg-[#1ec2a4]/15 hover:bg-[#1ec2a4]/25 border border-[#1ec2a4]/40 text-[#1ec2a4] font-mono text-xs uppercase tracking-widest transition-all duration-300 shadow-lg shadow-black"
               >
                 <ShieldCheck className="w-4 h-4" />
-                <span>Open Verified Asset Manifest & Licenses</span>
+                <span>Open Media Sources & Licenses</span>
               </button>
             </div>
           </div>
@@ -122,7 +122,7 @@ export function AboutSection({ onOpenCredits }: AboutSectionProps) {
             <span>Deep Learning Ancient Genomics Research</span>
           </div>
           <div>
-            <span>Developed for Academic Demonstration • All Wildlife Assets Verified</span>
+            <span>Academic research prototype • Sources and limits documented</span>
           </div>
         </div>
       </div>

@@ -11,4 +11,11 @@ yarn-error.log*
 .vercel
 *.tsbuildinfo
 next-env.d.ts
+__pycache__/
+*.py[cod]
+
+
+# Large raw sequencing inputs stay local; publish only derived QC summaries
+data/research/mammoth_raw_pilot/*.fastq.gz
+data/research/mammoth_pilot/*.bam
 

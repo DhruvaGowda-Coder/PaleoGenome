@@ -60,11 +60,12 @@ export function RealMediaManifestModal({ isOpen, onClose }: RealMediaManifestMod
                 <span>Academic Media Compliance & Licensing</span>
               </div>
               <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white">
-                Real Wildlife Assets &amp; License Manifest
+                Media Sources &amp; License Manifest
               </h3>
               <p className="text-xs sm:text-sm text-white/70 mt-1">
-                Zero AI-generated wildlife. All videos and high-resolution photographs are authentic,
-                downloaded locally in <code className="text-[#38bdf8]">public/media/</code>, and fully credited below.
+                Source and license details for the site’s local visual assets. Living species are shown in sourced
+                footage or photographs; extinct species are shown using fossils, museum specimens, or historical
+                records.
               </p>
             </div>
 

@@ -100,7 +100,7 @@ export function CinematicWildlifeStage({ currentStage }: CinematicWildlifeStageP
             established right-anchored desktop composition. */}
         <div
           className="absolute inset-0 bg-cover bg-left md:bg-right filter brightness-[1.02] contrast-[1.06] saturate-[1.04]"
-          style={{ backgroundImage: "url('/media/images/african_elephant_4k_richer_herd.webp')" }}
+          style={{ backgroundImage: "url('/media/images/african_elephant.jpg')" }}
         />
 
         {/* Atmospheric top blend for entrance vibe & seamless navbar integration */}
@@ -119,7 +119,7 @@ export function CinematicWildlifeStage({ currentStage }: CinematicWildlifeStageP
             data-src="/media/videos/birds_flight.webm"
             data-desktop-src="/media/videos/birds_flight_desktop.mp4"
             data-mobile-src="/media/videos/birds_flight_mobile.mp4"
-            poster="/media/images/african_elephant_4k_richer_herd.webp"
+            poster="/media/images/african_elephant.jpg"
             autoPlay
             loop
             muted

@@ -4,13 +4,14 @@ const links = [
   { href: "/", label: "Home" },
   { href: "/reconstruct", label: "DNA Reconstruction" },
   { href: "/results", label: "Model Results" },
+  { href: "/research", label: "Research Data" },
 ];
 
 export function WorkspaceShell({
   active,
   children,
 }: {
-  active: "/reconstruct" | "/results";
+  active: "/reconstruct" | "/results" | "/research";
   children: React.ReactNode;
 }) {
   return (
@@ -45,7 +46,7 @@ export function WorkspaceShell({
       </header>
       {children}
       <footer className="border-t border-slate-200 bg-white px-5 py-6 text-center text-xs text-slate-600">
-        PaleoGenome · Research interface · No model outputs are shown until supplied by a connected model.
+        PaleoGenome · Research prototype · Experimental outputs require independent validation.
       </footer>
     </main>
   );

@@ -22,7 +22,7 @@ export function MinimalFooter() {
         </div>
 
         <div className="max-w-full break-words text-xs font-mono text-white/40">
-          Photorealistic Wildlife Documentary Homepage • All Assets Sourced from Authentic Records
+          Ancient genomics research prototype • Sources and limits documented
         </div>
       </div>
     </footer>

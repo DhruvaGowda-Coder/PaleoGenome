@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: paleogenome-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: PALEOGENOME_CORS_ORIGINS
+        value: https://paleogenome.vercel.app

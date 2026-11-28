@@ -1,0 +1,266 @@
+{
+  "title": "Synthetic mitochondrial gap-fill baseline comparison",
+  "generatedAt": "2026-11-29",
+  "scope": "Curated reference sequences with simulated 20-base N gaps in final 20% contiguous region of the same accession. This does not test real ancient reads, deamination repair, independent specimens, or species identification.",
+  "windowSize": 128,
+  "masking": "Two 20-base contiguous gaps per non-overlapping validation window; target bases were known reference bases.",
+  "methods": {
+    "neural": "Current trained CNN + BiGRU checkpoint.",
+    "same_reference_context": "Order-0 to order-3 nucleotide-context lookup trained on first 80% of the target accession.",
+    "sister_reference": "Origin-aware transfer from the listed living-relative mitochondrial reference; unresolved alignment columns count incorrect."
+  },
+  "overall": {
+    "neural": {
+      "correct": 3056,
+      "evaluated": 8920,
+      "accuracy": 0.3426
+    },
+    "same_reference_context": {
+      "correct": 2714,
+      "evaluated": 8920,
+      "accuracy": 0.3043
+    },
+    "sister_reference": {
+      "correct": 7107,
+      "evaluated": 8920,
+      "accuracy": 0.7967
+    }
+  },
+  "bySpecies": {
+    "mammoth": {
+      "commonName": "Woolly Mammoth",
+      "methods": {
+        "neural": {
+          "correct": 347,
+          "evaluated": 1040,
+          "accuracy": 0.3337
+        },
+        "same_reference_context": {
+          "correct": 303,
+          "evaluated": 1040,
+          "accuracy": 0.2913
+        },
+        "sister_reference": {
+          "correct": 967,
+          "evaluated": 1040,
+          "accuracy": 0.9298
+        }
+      },
+      "sisterReferenceIdentityToTarget": 0.9552,
+      "sisterReferenceCoverageToTarget": 0.9997,
+      "validationRegion": {
+        "start1Based": 13417,
+        "end1Based": 16770
+      }
+    },
+    "woolly_rhino": {
+      "commonName": "Woolly Rhinoceros",
+      "methods": {
+        "neural": {
+          "correct": 344,
+          "evaluated": 1000,
+          "accuracy": 0.344
+        },
+        "same_reference_context": {
+          "correct": 320,
+          "evaluated": 1000,
+          "accuracy": 0.32
+        },
+        "sister_reference": {
+          "correct": 892,
+          "evaluated": 1000,
+          "accuracy": 0.892
+        }
+      },
+      "sisterReferenceIdentityToTarget": 0.9123,
+      "sisterReferenceCoverageToTarget": 0.9966,
+      "validationRegion": {
+        "start1Based": 13149,
+        "end1Based": 16436
+      }
+    },
+    "cave_bear": {
+      "commonName": "Cave Bear",
+      "methods": {
+        "neural": {
+          "correct": 361,
+          "evaluated": 1040,
+          "accuracy": 0.3471
+        },
+        "same_reference_context": {
+          "correct": 301,
+          "evaluated": 1040,
+          "accuracy": 0.2894
+        },
+        "sister_reference": {
+          "correct": 966,
+          "evaluated": 1040,
+          "accuracy": 0.9288
+        }
+      },
+      "sisterReferenceIdentityToTarget": 0.9435,
+      "sisterReferenceCoverageToTarget": 0.9876,
+      "validationRegion": {
+        "start1Based": 13425,
+        "end1Based": 16780
+      }
+    },
+    "passenger_pigeon": {
+      "commonName": "Passenger Pigeon",
+      "methods": {
+        "neural": {
+          "correct": 313,
+          "evaluated": 1040,
+          "accuracy": 0.301
+        },
+        "same_reference_context": {
+          "correct": 313,
+          "evaluated": 1040,
+          "accuracy": 0.301
+        },
+        "sister_reference": {
+          "correct": 804,
+          "evaluated": 1040,
+          "accuracy": 0.7731
+        }
+      },
+      "sisterReferenceIdentityToTarget": 0.8886,
+      "sisterReferenceCoverageToTarget": 0.989,
+      "validationRegion": {
+        "start1Based": 13621,
+        "end1Based": 17026
+      }
+    },
+    "stellers_seacow": {
+      "commonName": "Steller's Sea Cow",
+      "methods": {
+        "neural": {
+          "correct": 350,
+          "evaluated": 1040,
+          "accuracy": 0.3365
+        },
+        "same_reference_context": {
+          "correct": 268,
+          "evaluated": 1040,
+          "accuracy": 0.2577
+        },
+        "sister_reference": {
+          "correct": 507,
+          "evaluated": 1040,
+          "accuracy": 0.4875
+        }
+      },
+      "sisterReferenceIdentityToTarget": 0.7972,
+      "sisterReferenceCoverageToTarget": 0.4912,
+      "validationRegion": {
+        "start1Based": 13498,
+        "end1Based": 16872
+      }
+    },
+    "dodo": {
+      "commonName": "Dodo",
+      "methods": {
+        "neural": {
+          "correct": 319,
+          "evaluated": 1000,
+          "accuracy": 0.319
+        },
+        "same_reference_context": {
+          "correct": 285,
+          "evaluated": 1000,
+          "accuracy": 0.285
+        },
+        "sister_reference": {
+          "correct": 813,
+          "evaluated": 1000,
+          "accuracy": 0.813
+        }
+      },
+      "sisterReferenceIdentityToTarget": 0.8744,
+      "sisterReferenceCoverageToTarget": 0.9903,
+      "validationRegion": {
+        "start1Based": 13674,
+        "end1Based": 17092
+      }
+    },
+    "quagga": {
+      "commonName": "Quagga",
+      "methods": {
+        "neural": {
+          "correct": 309,
+          "evaluated": 920,
+          "accuracy": 0.3359
+        },
+        "same_reference_context": {
+          "correct": 295,
+          "evaluated": 920,
+          "accuracy": 0.3207
+        },
+        "sister_reference": {
+          "correct": 892,
+          "evaluated": 920,
+          "accuracy": 0.9696
+        }
+      },
+      "sisterReferenceIdentityToTarget": 0.9849,
+      "sisterReferenceCoverageToTarget": 0.9875,
+      "validationRegion": {
+        "start1Based": 13285,
+        "end1Based": 16606
+      }
+    },
+    "thylacine": {
+      "commonName": "Thylacine",
+      "methods": {
+        "neural": {
+          "correct": 431,
+          "evaluated": 1080,
+          "accuracy": 0.3991
+        },
+        "same_reference_context": {
+          "correct": 372,
+          "evaluated": 1080,
+          "accuracy": 0.3444
+        },
+        "sister_reference": {
+          "correct": 593,
+          "evaluated": 1080,
+          "accuracy": 0.5491
+        }
+      },
+      "sisterReferenceIdentityToTarget": 0.8049,
+      "sisterReferenceCoverageToTarget": 0.9112,
+      "validationRegion": {
+        "start1Based": 13929,
+        "end1Based": 17411
+      }
+    },
+    "irish_elk": {
+      "commonName": "Irish Elk",
+      "methods": {
+        "neural": {
+          "correct": 282,
+          "evaluated": 760,
+          "accuracy": 0.3711
+        },
+        "same_reference_context": {
+          "correct": 257,
+          "evaluated": 760,
+          "accuracy": 0.3382
+        },
+        "sister_reference": {
+          "correct": 673,
+          "evaluated": 760,
+          "accuracy": 0.8855
+        }
+      },
+      "sisterReferenceIdentityToTarget": 0.9273,
+      "sisterReferenceCoverageToTarget": 0.9981,
+      "validationRegion": {
+        "start1Based": 13078,
+        "end1Based": 16347
+      }
+    }
+  },
+  "interpretation": "Reference-assisted completion can look highly accurate when a close reference exists because it copies homologous bases; it is not de novo ancestral reconstruction and cannot resolve true extinct-specific variants. These scores must not be described as real ancient-DNA model accuracy."
+}

@@ -1,13 +1,5 @@
 [
   {
-    "target": "public/media/images/african_elephant_4k_richer_herd.webp",
-    "title": "Expanded African Savanna Wildlife Hero",
-    "label": "Elephant Herd with Distant Giraffes and Zebras",
-    "source": "AI-edited from the existing African elephant landscape in this project",
-    "license": "AI-generated edit",
-    "category": "mammal"
-  },
-  {
     "target": "public/media/videos/birds_flight.webm",
     "title": "File:Flying Birds 1 2022-12-05.webm",
     "label": "Wild Flock Flying in Open Sky (4K, 3.5 seconds)",

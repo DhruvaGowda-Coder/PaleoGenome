@@ -47,7 +47,7 @@ export default function ProjectPage() {
               investigate possible ancestral genomic states.
             </p>
             <p className="mt-5 inline-flex rounded-full border border-white/15 bg-black/25 px-4 py-2 text-[11px] sm:text-xs font-mono text-white/65">
-              Research overview <span className="mx-2 text-[#1ec2a4]">•</span> No trained model or results connected
+              Research overview <span className="mx-2 text-[#1ec2a4]">•</span> Experimental sequence model available · synthetic-mask results only
             </p>
           </div>
         </div>

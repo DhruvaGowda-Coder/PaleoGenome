@@ -1,0 +1,136 @@
+{
+  "model": {
+    "name": "PaleoGenome sequence-model prototype",
+    "architecture": "Dilated 1D-CNN + bidirectional GRU; only base filling is trained and evaluated",
+    "version": "verified-mtDNA-synthetic-mask-v1",
+    "status": "research_prototype",
+    "datasetSummary": "9 accession/header-verified mitochondrial references (151,340 bp total). Training masks are simulated; no damaged ancient sequencing reads are included.",
+    "trainingConfiguration": {
+      "epochs": 12,
+      "selectedEpoch": 2,
+      "batchSize": 64,
+      "optimizer": "AdamW",
+      "learningRate": 0.0015,
+      "lossFunction": "Cross entropy on synthetically masked canonical bases only",
+      "maskRate": 0.2
+    },
+    "referenceAccessions": {
+      "mammoth": "NC_007596.2",
+      "woolly_rhino": "NC_012681.1",
+      "cave_bear": "NC_011112.1",
+      "passenger_pigeon": "NC_042502.1",
+      "stellers_seacow": "NC_040161.1",
+      "dodo": "NC_031864.1",
+      "quagga": "NC_044858.1",
+      "thylacine": "NC_011944.1",
+      "irish_elk": "MW802558.1"
+    }
+  },
+  "trainingHistory": [
+    {
+      "epoch": 1,
+      "trainingLoss": 1.3436,
+      "validationLoss": 1.324,
+      "validationMaskedBaseLoss": 1.324,
+      "maskedBaseAccuracy": 33.41,
+      "speciesAccuracy": null
+    },
+    {
+      "epoch": 2,
+      "trainingLoss": 1.3165,
+      "validationLoss": 1.3159,
+      "validationMaskedBaseLoss": 1.3159,
+      "maskedBaseAccuracy": 34.42,
+      "speciesAccuracy": null
+    },
+    {
+      "epoch": 3,
+      "trainingLoss": 1.2977,
+      "validationLoss": 1.3203,
+      "validationMaskedBaseLoss": 1.3203,
+      "maskedBaseAccuracy": 34.86,
+      "speciesAccuracy": null
+    },
+    {
+      "epoch": 4,
+      "trainingLoss": 1.2873,
+      "validationLoss": 1.3248,
+      "validationMaskedBaseLoss": 1.3248,
+      "maskedBaseAccuracy": 34.64,
+      "speciesAccuracy": null
+    },
+    {
+      "epoch": 5,
+      "trainingLoss": 1.2645,
+      "validationLoss": 1.3255,
+      "validationMaskedBaseLoss": 1.3255,
+      "maskedBaseAccuracy": 34.25,
+      "speciesAccuracy": null
+    },
+    {
+      "epoch": 6,
+      "trainingLoss": 1.2396,
+      "validationLoss": 1.3474,
+      "validationMaskedBaseLoss": 1.3474,
+      "maskedBaseAccuracy": 33.51,
+      "speciesAccuracy": null
+    },
+    {
+      "epoch": 7,
+      "trainingLoss": 1.2341,
+      "validationLoss": 1.3604,
+      "validationMaskedBaseLoss": 1.3604,
+      "maskedBaseAccuracy": 32.84,
+      "speciesAccuracy": null
+    },
+    {
+      "epoch": 8,
+      "trainingLoss": 1.206,
+      "validationLoss": 1.3887,
+      "validationMaskedBaseLoss": 1.3887,
+      "maskedBaseAccuracy": 33.04,
+      "speciesAccuracy": null
+    },
+    {
+      "epoch": 9,
+      "trainingLoss": 1.1821,
+      "validationLoss": 1.3898,
+      "validationMaskedBaseLoss": 1.3898,
+      "maskedBaseAccuracy": 33.15,
+      "speciesAccuracy": null
+    },
+    {
+      "epoch": 10,
+      "trainingLoss": 1.1667,
+      "validationLoss": 1.4098,
+      "validationMaskedBaseLoss": 1.4098,
+      "maskedBaseAccuracy": 32.62,
+      "speciesAccuracy": null
+    },
+    {
+      "epoch": 11,
+      "trainingLoss": 1.1496,
+      "validationLoss": 1.4366,
+      "validationMaskedBaseLoss": 1.4366,
+      "maskedBaseAccuracy": 32.25,
+      "speciesAccuracy": null
+    },
+    {
+      "epoch": 12,
+      "trainingLoss": 1.1421,
+      "validationLoss": 1.436,
+      "validationMaskedBaseLoss": 1.436,
+      "maskedBaseAccuracy": 32.41,
+      "speciesAccuracy": null
+    }
+  ],
+  "syntheticValidationOnly": {
+    "selectedEpoch": 2,
+    "maskedBaseAccuracy": 0.3442,
+    "evaluatedMaskedPositions": 32231,
+    "scope": "Synthetic N-mask reconstruction on held-out contiguous regions of the same reference accessions; not independent specimens, real damaged reads, or research-grade validation.",
+    "splitStrategy": "First 80% of each reference accession for training windows; final 20% for validation windows.",
+    "maskOnly": true,
+    "speciesIdentificationEnabledInApp": false
+  }
+}

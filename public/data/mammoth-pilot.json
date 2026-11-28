@@ -1,0 +1,87 @@
+{
+  "reportType": "raw_fastq_quality_control",
+  "runAccession": "ERR5032110",
+  "sampleAccession": "SAMEA7589428",
+  "sampleLabel": "Mammuthus sp. Krestovka",
+  "specimenAge": {
+    "geologicalDepositEstimateMa": "1.2–1.1",
+    "mitochondrialClockEstimateMa": 1.65,
+    "mitochondrialClock95PercentHPDMa": "1.25–2.08",
+    "interpretation": "Different dating methods give different estimates; the study notes that both support an age greater than one million years. These are specimen-age estimates, not a measurement of the FASTQ file."
+  },
+  "projectAccession": "PRJEB42269",
+  "analyzedOn": "2026-11-29",
+  "method": "Streaming FASTQ parsing; read counts, lengths, Phred+33 qualities, base composition, ambiguous-base fraction, and SHA-256 input checksums.",
+  "files": [
+    {
+      "file": "ERR5032110_1.fastq.gz",
+      "bytes": 45461521,
+      "sha256": "64103cc6f461bae66ce2a4227880b9ff468446744d7b60948a10e4091125dbc2",
+      "readCount": 847218,
+      "baseCount": 127929918,
+      "meanReadLengthBp": 151.0,
+      "readLengthDistribution": {
+        "151": 847218
+      },
+      "meanPhred33Quality": 35.34,
+      "baseCounts": {
+        "A": 25864288,
+        "C": 29582518,
+        "G": 49179642,
+        "T": 23303257,
+        "N": 213
+      },
+      "otherSymbols": 0,
+      "ambiguousNPercent": 0.00017,
+      "gcPercentAmongCanonicalBases": 61.567
+    },
+    {
+      "file": "ERR5032110_2.fastq.gz",
+      "bytes": 53711470,
+      "sha256": "1169df85496a38f89ed45ffcf8348015fac48976549244a209fffb02908c41f8",
+      "readCount": 847218,
+      "baseCount": 127929918,
+      "meanReadLengthBp": 151.0,
+      "readLengthDistribution": {
+        "151": 847218
+      },
+      "meanPhred33Quality": 33.51,
+      "baseCounts": {
+        "A": 27668648,
+        "C": 23570923,
+        "G": 52518012,
+        "T": 24171689,
+        "N": 646
+      },
+      "otherSymbols": 0,
+      "ambiguousNPercent": 0.0005,
+      "gcPercentAmongCanonicalBases": 59.477
+    }
+  ],
+  "pairedReadPairs": 847218,
+  "totalReadPairsBases": 255859836,
+  "interpretation": [
+    "These are real public raw sequencing reads for the labeled Krestovka mammoth sample.",
+    "This report is input quality control only; it does not map reads or reconstruct missing bases.",
+    "No ancient-DNA damage profile or model accuracy can be inferred from these summary statistics.",
+    "The sample is Mammuthus sp. Krestovka, not specifically Mammuthus primigenius."
+  ],
+  "sources": [
+    {
+      "label": "ENA run",
+      "url": "https://www.ebi.ac.uk/ena/browser/view/ERR5032110"
+    },
+    {
+      "label": "ENA sample",
+      "url": "https://www.ebi.ac.uk/ena/browser/view/SAMEA7589428"
+    },
+    {
+      "label": "ENA project",
+      "url": "https://www.ebi.ac.uk/ena/browser/view/PRJEB42269"
+    },
+    {
+      "label": "van der Valk et al. 2021",
+      "url": "https://doi.org/10.1038/s41586-021-03224-9"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+.git
+.next
+node_modules
+out
+build
+.vercel
+.env*
+data/research
+*.fastq
+*.fastq.gz
+*.bam
+__pycache__
+*.pyc
