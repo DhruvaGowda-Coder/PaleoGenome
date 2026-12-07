@@ -1,6 +1,8 @@
 "use client";
 
 import React, { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import Image from "next/image";
 import Link from "next/link";
 import { WorkspaceShell } from "@/components/app/WorkspaceShell";
 import { StyledDropdown } from "@/components/app/StyledDropdown";
@@ -8,6 +10,11 @@ import { parseFastaText } from "@/lib/paleogenome/fasta";
 import type { DNASequenceRecord } from "@/lib/paleogenome/types";
 import { AlertCircle, ArrowRight, LoaderCircle, Play } from "lucide-react";
 import benchmark from "../../../public/data/imputation-benchmark.json";
+
+const InteractiveDnaHelix = dynamic(
+  () => import("@/components/dna3d/InteractiveDnaHelix").then((module) => module.InteractiveDnaHelix),
+  { ssr: false, loading: () => <div className="grid h-[340px] place-items-center rounded-2xl border border-slate-200 bg-slate-50 text-sm text-slate-500">Loading the 3D DNA view…</div> },
+);
 
 type ReconstructionOutput = {
   originalSequence: string;
@@ -102,6 +109,7 @@ export default function ReconstructionPage() {
   const [manualText, setManualText] = useState("");
   const [parseErrors, setParseErrors] = useState<string[]>([]);
   const [loadingExample, setLoadingExample] = useState(false);
+  const [exampleLoaded, setExampleLoaded] = useState(false);
   const [maskedPositions, setMaskedPositions] = useState<Set<number>>(new Set());
   const [maskStart, setMaskStart] = useState("");
   const [maskEnd, setMaskEnd] = useState("");
@@ -181,6 +189,7 @@ export default function ReconstructionPage() {
   function receiveRecords(nextRecords: DNASequenceRecord[], errors: string[]) {
     setParseErrors(errors);
     if (!nextRecords.length) return;
+    setExampleLoaded(false);
     clearSavedRun();
     const identified = nextRecords.map((record, index) => ({ ...record, localId: `browser-input-${++inputCounter.current}-${index}` }));
     setRecords((current) => current.length && nextRecords[0].source === "manual" ? [...current, ...identified] : identified);
@@ -214,8 +223,26 @@ export default function ReconstructionPage() {
       if (!response.ok) throw new Error("The example FASTA could not be loaded.");
       const text = await response.text();
       const parsed = parseFastaText(text, "upload", "Krestovka mammoth ancient reads (ENA ERR5032110)", false);
-      receiveRecords(parsed.records, parsed.errors);
+      const firstRead = parsed.records[0];
+      if (!firstRead) throw new Error("The mammoth FASTA did not contain a readable sequence.");
+      const demoStart = 20;
+      const demoEnd = Math.min(35, firstRead.sequence.length);
+      const demoPositions = Array.from({ length: Math.max(0, demoEnd - demoStart + 1) }, (_, offset) => demoStart - 1 + offset);
+      if (!demoPositions.length || demoPositions.some((index) => !isCanonical(firstRead.sequence[index]))) {
+        throw new Error("The example read does not have a clean region for the masking demo.");
+      }
+      receiveRecords([{
+        ...firstRead,
+        identifier: "Krestovka mammoth read",
+        description: `ENA ERR5032110.1 · demo mask ${demoStart}–${demoEnd}`,
+      }], parsed.errors);
+      setMaskedPositions(new Set(demoPositions));
+      setMaskStart(String(demoStart));
+      setMaskEnd(String(demoEnd));
+      setMaskError("");
+      setExampleLoaded(true);
     } catch (error) {
+      setExampleLoaded(false);
       setParseErrors([error instanceof Error ? error.message : "The example FASTA could not be loaded."]);
     } finally {
       setLoadingExample(false);
@@ -258,6 +285,7 @@ export default function ReconstructionPage() {
     setActiveId("");
     setMaskedPositions(new Set());
     setParseErrors([]);
+    setExampleLoaded(false);
     setMaskError("");
     setManualText("");
     setWindowStart(0);
@@ -368,6 +396,17 @@ export default function ReconstructionPage() {
           <p className="mt-3 text-base leading-7 text-slate-700">Load a real FASTA sequence to inspect its bases and create a reversible masking experiment. Uploads are read in this browser; running a method sends the sequence to the configured inference service, which does not save it.</p>
         </div>
 
+        {activeRecord && <section aria-labelledby="dna-3d-heading" className="mb-6">
+          <div className="mb-3">
+            <h2 id="dna-3d-heading" className="text-lg font-semibold text-slate-950">DNA 3D model</h2>
+            <p className="mt-1 text-sm text-slate-600">{reconstructionOutput ? "Compare the masked input with the model-filled output. This is an experimental demo, not verified repair of real DNA damage." : "A rotating view of the loaded sequence. Run the model to compare its output beside the masked input."}</p>
+          </div>
+          {reconstructionOutput ? <div className="grid gap-5 lg:grid-cols-2">
+            <InteractiveDnaHelix sequence={sequence} maskedPositions={maskedPositions} reconstructedSequence={reconstructionOutput.reconstructedSequence} isReconstructed={false} isReconstructing={isReconstructing} forceMode="damaged" title="Masked input" badgeLabel="Hidden bases shown as gaps" hideModeSwitcher canvasHeight="h-[340px] sm:h-[380px]" windowStart={windowStart} windowSize={windowSize} />
+            <InteractiveDnaHelix sequence={sequence} maskedPositions={maskedPositions} reconstructedSequence={reconstructionOutput.reconstructedSequence} isReconstructed isReconstructing={isReconstructing} forceMode="reconstructed" title="Model-filled output" badgeLabel="Experimental output · unvalidated" hideModeSwitcher canvasHeight="h-[340px] sm:h-[380px]" windowStart={windowStart} windowSize={windowSize} />
+          </div> : <InteractiveDnaHelix sequence={sequence} maskedPositions={maskedPositions} isReconstructed={false} isReconstructing={isReconstructing} windowStart={windowStart} windowSize={windowSize} />}
+        </section>}
+
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.72fr)]">
           <section aria-labelledby="source-heading" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="mb-5">
@@ -381,6 +420,7 @@ export default function ReconstructionPage() {
             </div>
 
             <button type="button" onClick={loadAncientReadExample} disabled={loadingExample} className="mt-5 rounded-lg bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:cursor-wait disabled:opacity-60">{loadingExample ? "Loading mammoth data…" : "Load mammoth data"}</button>
+            {exampleLoaded && <p role="status" className="mt-2 text-sm font-medium text-emerald-800">Mammoth read loaded · {sequence.length} bp · {maskedPositions.size} demo bases hidden.</p>}
 
             <div className="mt-6 border-t border-slate-200 pt-5">
               <FieldLabel htmlFor="manual-sequence">Or paste a DNA sequence</FieldLabel>
@@ -524,6 +564,14 @@ export default function ReconstructionPage() {
                         <summary className="cursor-pointer font-semibold">View predicted sequence</summary>
                         <pre className="mt-3 max-h-56 overflow-auto whitespace-pre-wrap break-all font-mono text-xs text-slate-800">{reconstructionOutput.reconstructedSequence.match(/.{1,80}/g)?.join("\n")}</pre>
                       </details>
+                      {exampleLoaded && <div className="mt-4 grid gap-4 rounded-lg border border-slate-200 bg-white p-3 sm:grid-cols-[120px_minmax(0,1fr)] sm:items-center">
+                        <Image src="/media/species/ai_mammoth.jpg" alt="AI-generated illustration of a woolly mammoth in a snowy landscape" width={1280} height={853} className="h-32 w-full rounded-md bg-slate-100 object-cover object-center sm:h-24" />
+                        <div>
+                          <p className="text-[11px] font-bold uppercase tracking-wide text-teal-800">AI-generated sample artwork</p>
+                          <p className="font-semibold text-slate-900">Krestovka mammoth</p>
+                          <p className="text-xs leading-5 text-slate-600">Shown because this archive read is labeled mammoth. The model fills DNA letters; it does not identify the animal.</p>
+                        </div>
+                      </div>}
                       <Link href="/results" className="mt-3 inline-flex items-center gap-1 font-semibold text-teal-900 underline underline-offset-2">View this run’s comparison <ArrowRight className="h-3.5 w-3.5" /></Link>
                     </div>
                   ) : (
