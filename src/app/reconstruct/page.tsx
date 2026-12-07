@@ -50,9 +50,6 @@ function getApiUrl() {
 }
 
 const WINDOW_SIZES = [48, 96, 180];
-const relativeTransferScores = Object.values(benchmark.bySpecies).map((item) => item.methods.sister_reference.accuracy * 100);
-const relativeTransferRange = `${Math.min(...relativeTransferScores).toFixed(1)}%–${Math.max(...relativeTransferScores).toFixed(1)}%`;
-const relativeTransferOverall = `${(benchmark.overall.sister_reference.accuracy * 100).toFixed(2)}%`;
 const neuralBenchmarkAccuracy = `${(benchmark.overall.neural.accuracy * 100).toFixed(2)}%`;
 const BASE_STYLE: Record<string, string> = {
   A: "bg-emerald-100 text-emerald-950 border-emerald-300",
@@ -371,16 +368,6 @@ export default function ReconstructionPage() {
           <p className="mt-3 text-base leading-7 text-slate-700">Load a real FASTA sequence to inspect its bases and create a reversible masking experiment. Uploads are read in this browser; running a method sends the sequence to the configured inference service, which does not save it.</p>
         </div>
 
-        <section aria-labelledby="sequence-guide" className="mb-6 rounded-2xl border border-teal-200 bg-teal-50 p-5 sm:p-6">
-          <h2 id="sequence-guide" className="text-lg font-semibold text-slate-950">What is a DNA sequence?</h2>
-          <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-700">It is the order of DNA building blocks written as letters: <strong>A, C, G, and T</strong>. For example, <code className="rounded bg-white px-1.5 py-0.5 font-mono text-slate-900">ACGTTG</code> is six bases. <strong>N</strong> means a base is unknown in the input; purple letters mark other ambiguity codes.</p>
-          <ol className="mt-4 grid gap-3 text-sm leading-6 text-slate-700 md:grid-cols-3">
-            <li className="rounded-xl border border-teal-100 bg-white/80 p-3"><strong className="text-slate-950">1. Load a FASTA file.</strong> Use your own file or the <a className="font-semibold text-teal-900 underline underline-offset-2" href="/examples/woolly-mammoth-NC_007596.2.fasta" download>real woolly mammoth reference</a> (NCBI NC_007596.2). It is a practice reference, not raw ancient reads or independent test data.</li>
-            <li className="rounded-xl border border-teal-100 bg-white/80 p-3"><strong className="text-slate-950">2. Hide known bases.</strong> Choose start/end positions in the loaded sequence and click Mask region. For the practice FASTA, try 500–549. The original bases are kept locally for scoring.</li>
-            <li className="rounded-xl border border-teal-100 bg-white/80 p-3"><strong className="text-slate-950">3. Run and compare.</strong> Run the neural baseline and the reference-first hybrid with the matching taxon. Model Results compares them only on the bases you deliberately hid. Natural N bases have no known truth and are not scored.</li>
-          </ol>
-        </section>
-
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.72fr)]">
           <section aria-labelledby="source-heading" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="mb-5">
@@ -427,7 +414,6 @@ export default function ReconstructionPage() {
             {referenceOptions.length > 0 && (
               <div className="mt-5 border-t border-teal-900/10 pt-4">
                 <p className="text-sm font-semibold text-slate-900">Reference-first hybrid</p>
-                <p className="mt-1 text-xs leading-5 text-slate-700">Copies aligned bases from the chosen living relative, then uses the CNN only where alignment cannot fill a position. This method scored {((benchmark.overall.reference_first_hybrid.accuracy) * 100).toFixed(2)}% on synthetic gaps ({relativeTransferOverall} reference-only; {relativeTransferRange} by taxon). It is a controlled reference test, not real-sample accuracy.</p>
                 <div className="mt-3">
                   <FieldLabel htmlFor="reference-species">Target taxon for relative comparison</FieldLabel>
                   <StyledDropdown id="reference-species" value={selectedReferenceSpecies} onChange={(value) => { runVersion.current += 1; setSelectedReferenceSpecies(value); setReferenceCandidate(null); if (reconstructionOutput) saveRun(getDisplayedInputSequence(), { neural: reconstructionOutput, reference: undefined, maskedTruth: getMaskedTruth() }); else clearSavedRun(); }} options={referenceOptions} />
