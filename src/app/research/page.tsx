@@ -45,7 +45,7 @@ export default function ResearchDataPage() {
             <BenchmarkMetric label="Living-relative transfer" value={`${(benchmark.overall.sister_reference.accuracy * 100).toFixed(2)}%`} detail="Copies aligned bases; leaves gaps unknown" />
             <BenchmarkMetric label="Reference-first hybrid" value={`${(benchmark.overall.reference_first_hybrid.accuracy * 100).toFixed(2)}%`} detail="Relative-copy first, CNN fallback for unaligned gaps" />
           </dl>
-          <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950"><strong>Interpretation:</strong> the hybrid’s higher score mostly reflects copying a close living-relative sequence. It is a comparison tool, not 81.05% accuracy on real ancient DNA, and it cannot recover extinct-specific variants.</p>
+          <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950"><strong>Interpretation:</strong> the hybrid’s higher score mostly reflects copying a close living-relative sequence. It is a comparison tool, not accuracy on real ancient DNA, and it cannot recover extinct-specific variants.</p>
         </section>
 
         <section aria-labelledby="pilot-title" className="mb-8 rounded-2xl border border-teal-200 bg-white p-5 shadow-sm sm:p-7">

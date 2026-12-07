@@ -28,14 +28,14 @@
       "accuracy": 0.3239
     },
     "sister_reference": {
-      "correct": 7107,
+      "correct": 7049,
       "evaluated": 8920,
-      "accuracy": 0.7967
+      "accuracy": 0.7902
     },
     "reference_first_hybrid": {
-      "correct": 7230,
+      "correct": 7270,
       "evaluated": 8920,
-      "accuracy": 0.8105
+      "accuracy": 0.815
     }
   },
   "bySpecies": {
@@ -58,18 +58,18 @@
           "accuracy": 0.3365
         },
         "sister_reference": {
-          "correct": 967,
+          "correct": 959,
           "evaluated": 1040,
-          "accuracy": 0.9298
+          "accuracy": 0.9221
         },
         "reference_first_hybrid": {
-          "correct": 967,
+          "correct": 969,
           "evaluated": 1040,
-          "accuracy": 0.9298
+          "accuracy": 0.9317
         }
       },
-      "sisterReferenceIdentityToTarget": 0.9552,
-      "sisterReferenceCoverageToTarget": 0.9997,
+      "sisterReferenceIdentityToTarget": 0.9562,
+      "sisterReferenceCoverageToTarget": 0.9973,
       "validationRegion": {
         "start1Based": 13417,
         "end1Based": 16770
@@ -202,18 +202,18 @@
           "accuracy": 0.2625
         },
         "sister_reference": {
-          "correct": 507,
+          "correct": 457,
           "evaluated": 1040,
-          "accuracy": 0.4875
+          "accuracy": 0.4394
         },
         "reference_first_hybrid": {
-          "correct": 533,
+          "correct": 571,
           "evaluated": 1040,
-          "accuracy": 0.5125
+          "accuracy": 0.549
         }
       },
-      "sisterReferenceIdentityToTarget": 0.7972,
-      "sisterReferenceCoverageToTarget": 0.4912,
+      "sisterReferenceIdentityToTarget": 0.8251,
+      "sisterReferenceCoverageToTarget": 0.3307,
       "validationRegion": {
         "start1Based": 13498,
         "end1Based": 16872
