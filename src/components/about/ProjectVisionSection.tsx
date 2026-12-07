@@ -29,10 +29,10 @@ export function ProjectVisionSection() {
               species becomes scattered across geological time.
             </p>
             <p>
-              <strong className="text-white font-medium">PaleoGenome</strong> is a research concept for
-              exploring how future computational methods might study post-mortem DNA damage and compare
-              ancient fragments with evidence from living relatives. No model outputs or reconstructed
-              genomes are available yet.
+              <strong className="text-white font-medium">PaleoGenome</strong> is an experimental research
+              prototype. Its sequence tool fills selected or unknown bases using a model trained on
+              simulated masks over nine mitochondrial reference sequences. It has not been validated on
+              naturally damaged ancient reads and does not reconstruct complete genomes.
             </p>
           </div>
         </div>
