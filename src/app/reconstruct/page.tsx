@@ -9,7 +9,6 @@ import { StyledDropdown } from "@/components/app/StyledDropdown";
 import { parseFastaText } from "@/lib/paleogenome/fasta";
 import type { DNASequenceRecord } from "@/lib/paleogenome/types";
 import { AlertCircle, ArrowRight, LoaderCircle, Play } from "lucide-react";
-import benchmark from "../../../public/data/imputation-benchmark.json";
 
 const InteractiveDnaHelix = dynamic(
   () => import("@/components/dna3d/InteractiveDnaHelix").then((module) => module.InteractiveDnaHelix),
@@ -57,7 +56,6 @@ function getApiUrl() {
 }
 
 const WINDOW_SIZES = [48, 96, 180];
-const neuralBenchmarkAccuracy = `${(benchmark.overall.neural.accuracy * 100).toFixed(2)}%`;
 const BASE_STYLE: Record<string, string> = {
   A: "bg-emerald-100 text-emerald-950 border-emerald-300",
   C: "bg-blue-100 text-blue-950 border-blue-300",
@@ -444,13 +442,13 @@ export default function ReconstructionPage() {
               </div>
               <span aria-hidden="true" className={`mt-1 h-3 w-3 rounded-full ${modelAvailable ? "bg-amber-500" : "bg-slate-400"}`} />
             </div>
-            <p className="mt-3 text-sm leading-6 text-slate-700">Experimental CNN + BiGRU base-filling model. Held-out synthetic masked-base score: {neuralBenchmarkAccuracy}; not validated on ancient reads and not a species classifier. {modelAvailable ? `Connected on ${modelDevice || "the local service"}.` : "Start the local Python service to run it."}</p>
+            <p className="mt-3 text-sm leading-6 text-slate-700">Experimental CNN + BiGRU base-filling model trained with simulated masks. It has not been validated on ancient reads and does not identify species. {modelAvailable ? `Connected on ${modelDevice || "the local service"}.` : "Start the local Python service to run it."}</p>
             <button type="button" onClick={runReconstruction} disabled={!modelAvailable || !sequence || isReconstructing} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-800 px-4 py-3 text-sm font-semibold text-white hover:bg-teal-900 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600">
               {isReconstructing ? <><LoaderCircle className="h-4 w-4 animate-spin" /> Running baseline…</> : <><Play className="h-4 w-4" /> Run experimental baseline</>}
             </button>
             {!modelAvailable && <p className="mt-2 text-xs text-slate-600">For local testing, start the backend using the instructions in README. A public deployment needs a separately hosted inference service and its URL configured.</p>}
             {reconstructionError && <p role="alert" className="mt-3 flex gap-2 rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900"><AlertCircle className="h-4 w-4 shrink-0" />{reconstructionError}</p>}
-            {reconstructionOutput && <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">Filled {reconstructionOutput.totalRepairedBases.toLocaleString()} unknown positions. Mean model score: {reconstructionOutput.overallConfidence === null ? "not available" : `${reconstructionOutput.overallConfidence.toFixed(1)}%`}. This probability is uncalibrated and is not an accuracy estimate.</div>}
+            {reconstructionOutput && <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">Filled {reconstructionOutput.totalRepairedBases.toLocaleString()} unknown positions. Open Model Results to check how many deliberately hidden bases matched their original letters.</div>}
             {referenceOptions.length > 0 && (
               <div className="mt-5 border-t border-teal-900/10 pt-4">
                 <p className="text-sm font-semibold text-slate-900">Reference-first hybrid</p>
@@ -559,7 +557,7 @@ export default function ReconstructionPage() {
                   {reconstructionOutput ? (
                     <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
                       <p className="font-semibold">Experimental CNN + BiGRU output</p>
-                      <p className="mt-1">Filled {reconstructionOutput.totalRepairedBases.toLocaleString()} unknown positions. The model score is uncalibrated. In held-out synthetic masking, the checkpoint scored {neuralBenchmarkAccuracy}; no real ancient-read accuracy has been measured.</p>
+                      <p className="mt-1">Filled {reconstructionOutput.totalRepairedBases.toLocaleString()} unknown positions. Check Model Results to compare the guesses with the original letters at deliberately hidden positions. This demo does not measure repair accuracy on naturally damaged ancient reads.</p>
                       <details className="mt-3 rounded-lg border border-amber-300 bg-white p-3">
                         <summary className="cursor-pointer font-semibold">View predicted sequence</summary>
                         <pre className="mt-3 max-h-56 overflow-auto whitespace-pre-wrap break-all font-mono text-xs text-slate-800">{reconstructionOutput.reconstructedSequence.match(/.{1,80}/g)?.join("\n")}</pre>
