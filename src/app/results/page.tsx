@@ -19,6 +19,7 @@ type ReferenceCandidate = {
   alignmentCoveragePercent: number;
   alignmentIdentityPercent: number;
   basesTransferred: number;
+  neuralFallbackPositions?: number[];
   unresolvedPositions: number[];
   note: string;
 };
@@ -166,7 +167,7 @@ export default function ModelResultsPage() {
               <div className="mt-6 space-y-6">
                 <CompositionBar label="Input sequence" sequence={input} />
                 {neuralSequence && <CompositionBar label="CNN + BiGRU output" sequence={neuralSequence} />}
-                {relativeSequence && <CompositionBar label={`Relative transfer · ${run.reference?.livingRelative ?? "reference"}`} sequence={relativeSequence} />}
+                {relativeSequence && <CompositionBar label={`Reference-first hybrid · ${run.reference?.livingRelative ?? "reference"}`} sequence={relativeSequence} />}
               </div>
 
               <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
@@ -183,7 +184,7 @@ export default function ModelResultsPage() {
               {maskedTruth.length ? (
                 <div className="mt-5 space-y-5">
                   <AccuracyBar label="CNN + BiGRU" score={neuralScore} />
-                  <AccuracyBar label="Living-relative transfer" score={referenceScore} />
+                  <AccuracyBar label="Reference-first hybrid" score={referenceScore} />
                 </div>
               ) : (
                 <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm leading-6 text-slate-700">
@@ -195,11 +196,11 @@ export default function ModelResultsPage() {
             <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Run summary">
               <SummaryCard label="Input length" value={`${input.length.toLocaleString()} bp`} />
               {run.neural && <SummaryCard label="Neural output filled" value={`${run.neural.totalRepairedBases.toLocaleString()} bases`} detail="Confidence is uncalibrated, not accuracy." />}
-              {run.reference && <SummaryCard label="Relative bases copied" value={`${run.reference.basesTransferred.toLocaleString()} bases`} detail={`${run.reference.unresolvedPositions.length.toLocaleString()} unresolved · ${run.reference.alignmentCoveragePercent.toFixed(1)}% alignment coverage`} />}
+              {run.reference && <SummaryCard label="Relative bases copied" value={`${run.reference.basesTransferred.toLocaleString()} bases`} detail={`${(run.reference.neuralFallbackPositions?.length ?? 0).toLocaleString()} neural fallback · ${run.reference.unresolvedPositions.length.toLocaleString()} unresolved`} />}
               {run.reference && <SummaryCard label="Reference used" value={run.reference.referenceAccession} detail={`${run.reference.livingRelative} · identity ${run.reference.alignmentIdentityPercent.toFixed(1)}%`} />}
             </section>
 
-            <p className="mt-5 text-xs leading-5 text-slate-600">This comparison is stored only in this browser tab’s session. Clear the DNA input or edit/load another sequence to remove it. The neural model’s reported score is not calibrated; the relative method copies aligned bases and is not an ancestral prediction.</p>
+            <p className="mt-5 text-xs leading-5 text-slate-600">This comparison is stored only in this browser tab’s session. Clear the DNA input or edit/load another sequence to remove it. Reference-aligned bases are copied; unresolved positions use an unvalidated neural fallback. Neither output is an ancestral-state prediction.</p>
           </>
         )}
       </div>

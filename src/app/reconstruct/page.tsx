@@ -25,6 +25,7 @@ type ReferenceCandidate = {
   alignmentCoveragePercent: number;
   alignmentIdentityPercent: number;
   basesTransferred: number;
+  neuralFallbackPositions?: number[];
   unresolvedPositions: number[];
   note: string;
 };
@@ -323,7 +324,7 @@ export default function ReconstructionPage() {
     else clearSavedRun();
     const requestVersion = runVersion.current;
     try {
-      const response = await fetch(`${apiUrl}/api/reference-complete`, {
+      const response = await fetch(`${apiUrl}/api/reference-first-hybrid`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sequence, speciesId: selectedReferenceSpecies, maskedRegions: regions }),
@@ -360,7 +361,7 @@ export default function ReconstructionPage() {
           <ol className="mt-4 grid gap-3 text-sm leading-6 text-slate-700 md:grid-cols-3">
             <li className="rounded-xl border border-teal-100 bg-white/80 p-3"><strong className="text-slate-950">1. Load a FASTA file.</strong> Use your own file or the <a className="font-semibold text-teal-900 underline underline-offset-2" href="/examples/woolly-mammoth-NC_007596.2.fasta" download>real woolly mammoth reference</a> (NCBI NC_007596.2). It is a practice reference, not raw ancient reads or independent test data.</li>
             <li className="rounded-xl border border-teal-100 bg-white/80 p-3"><strong className="text-slate-950">2. Hide known bases.</strong> Choose start/end positions in the loaded sequence and click Mask region. For the practice FASTA, try 500–549. The original bases are kept locally for scoring.</li>
-            <li className="rounded-xl border border-teal-100 bg-white/80 p-3"><strong className="text-slate-950">3. Run and compare.</strong> Run the neural model, then open Model Results to see its match rate only on the bases you hid. Natural N bases have no known truth and are not scored.</li>
+            <li className="rounded-xl border border-teal-100 bg-white/80 p-3"><strong className="text-slate-950">3. Run and compare.</strong> Run the neural baseline and the reference-first hybrid with the matching taxon. Model Results compares them only on the bases you deliberately hid. Natural N bases have no known truth and are not scored.</li>
           </ol>
         </section>
 
@@ -407,15 +408,15 @@ export default function ReconstructionPage() {
             {reconstructionOutput && <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">Filled {reconstructionOutput.totalRepairedBases.toLocaleString()} unknown positions. Mean model score: {reconstructionOutput.overallConfidence === null ? "not available" : `${reconstructionOutput.overallConfidence.toFixed(1)}%`}. This probability is uncalibrated and is not an accuracy estimate.</div>}
             {referenceOptions.length > 0 && (
               <div className="mt-5 border-t border-teal-900/10 pt-4">
-                <p className="text-sm font-semibold text-slate-900">Reference-guided candidate</p>
-                <p className="mt-1 text-xs leading-5 text-slate-700">Copies aligned bases from the chosen living relative. It scored {relativeTransferOverall} overall on the synthetic gap test ({relativeTransferRange} by taxon); this is not a trained-model or real-sample accuracy score.</p>
+                <p className="text-sm font-semibold text-slate-900">Reference-first hybrid</p>
+                <p className="mt-1 text-xs leading-5 text-slate-700">Copies aligned bases from the chosen living relative, then uses the CNN only where alignment cannot fill a position. This method scored {((benchmark.overall.reference_first_hybrid.accuracy) * 100).toFixed(2)}% on synthetic gaps ({relativeTransferOverall} reference-only; {relativeTransferRange} by taxon). It is a controlled reference test, not real-sample accuracy.</p>
                 <div className="mt-3">
                   <FieldLabel htmlFor="reference-species">Target taxon for relative comparison</FieldLabel>
                   <StyledDropdown id="reference-species" value={selectedReferenceSpecies} onChange={(value) => { runVersion.current += 1; setSelectedReferenceSpecies(value); setReferenceCandidate(null); if (reconstructionOutput) saveRun(getDisplayedInputSequence(), { neural: reconstructionOutput, reference: undefined, maskedTruth: getMaskedTruth() }); else clearSavedRun(); }} options={referenceOptions} />
                 </div>
-                <button type="button" onClick={runReferenceCandidate} disabled={!sequence || isReconstructing} className="mt-3 w-full rounded-lg border border-teal-800 bg-white px-4 py-2.5 text-sm font-semibold text-teal-900 hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50">Compare with living-relative reference</button>
+                <button type="button" onClick={runReferenceCandidate} disabled={!sequence || isReconstructing} className="mt-3 w-full rounded-lg border border-teal-800 bg-white px-4 py-2.5 text-sm font-semibold text-teal-900 hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-50">Run reference-first hybrid</button>
                 {referenceError && <p role="alert" className="mt-2 text-xs text-rose-800">{referenceError}</p>}
-                {referenceCandidate && <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs leading-5 text-slate-800"><p className="font-semibold">Candidate based on {referenceCandidate.livingRelative}</p><p>Reference: {referenceCandidate.referenceAccession} · aligned coverage {referenceCandidate.alignmentCoveragePercent.toFixed(1)}% · identity on visible bases {referenceCandidate.alignmentIdentityPercent.toFixed(1)}% · copied {referenceCandidate.basesTransferred} bases · {referenceCandidate.unresolvedPositions.length} unknowns left unresolved.</p><details className="mt-2 rounded border border-sky-200 bg-white p-2"><summary className="cursor-pointer font-semibold">View candidate sequence</summary><pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px]">{referenceCandidate.candidateSequence.match(/.{1,80}/g)?.join("\n")}</pre></details><p className="mt-2">This is a living-relative sequence transfer, not an ancestral prediction.</p></div>}
+                {referenceCandidate && <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs leading-5 text-slate-800"><p className="font-semibold">Candidate based on {referenceCandidate.livingRelative}</p><p>Reference: {referenceCandidate.referenceAccession} · aligned coverage {referenceCandidate.alignmentCoveragePercent.toFixed(1)}% · identity on visible bases {referenceCandidate.alignmentIdentityPercent.toFixed(1)}% · copied {referenceCandidate.basesTransferred} bases · neural fallback {referenceCandidate.neuralFallbackPositions?.length ?? 0} · unresolved {referenceCandidate.unresolvedPositions.length}.</p><details className="mt-2 rounded border border-sky-200 bg-white p-2"><summary className="cursor-pointer font-semibold">View candidate sequence</summary><pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-all font-mono text-[11px]">{referenceCandidate.candidateSequence.match(/.{1,80}/g)?.join("\n")}</pre></details><p className="mt-2">This is a computational candidate, not an ancestral prediction. The neural fallback is unvalidated.</p></div>}
               </div>
             )}
           </aside>

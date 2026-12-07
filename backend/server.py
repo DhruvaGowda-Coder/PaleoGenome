@@ -28,7 +28,7 @@ _inference_requests: dict[str, deque[float]] = {}
 
 @app.middleware("http")
 async def limit_inference_requests(request: Request, call_next):
-    if request.method != "POST" or request.url.path not in {"/api/reconstruct", "/api/reference-complete"}:
+    if request.method != "POST" or request.url.path not in {"/api/reconstruct", "/api/reference-complete", "/api/reference-first-hybrid"}:
         return await call_next(request)
     client_id = request.client.host if request.client else "unknown"
     now = monotonic()
@@ -299,4 +299,34 @@ def reference_guided_candidate(req: ReferenceCompleteRequest):
         "basesTransferred": len(filled),
         "unresolvedPositions": unresolved,
         "note": "Candidate bases are copied from an aligned living-relative mitochondrial reference. They are not neural predictions or validated ancestral states; extinct-specific variants and C-to-T damage are not recovered.",
+    }
+
+
+@app.post("/api/reference-first-hybrid")
+def reference_first_hybrid(req: ReferenceCompleteRequest):
+    """Prefer aligned relative bases; use the unvalidated neural output only for gaps."""
+    candidate = reference_guided_candidate(req)
+    unresolved = candidate["unresolvedPositions"]
+    fallback_positions = []
+    if unresolved:
+        neural = reconstruct_dna(ReconstructRequest(sequence=req.sequence, maskedRegions=req.maskedRegions))
+        completed = list(candidate["candidateSequence"])
+        for position in unresolved:
+            predicted = neural["reconstructedSequence"][position - 1]
+            if predicted in "ACGT":
+                completed[position - 1] = predicted
+                fallback_positions.append(position)
+        candidate["candidateSequence"] = "".join(completed)
+    remaining = [position for position in unresolved if position not in set(fallback_positions)]
+    return {
+        **candidate,
+        "status": "hybrid_candidate",
+        "method": "living-relative transfer with neural fallback",
+        "neuralFallbackPositions": fallback_positions,
+        "unresolvedPositions": remaining,
+        "note": (
+            "Known aligned positions are copied from the selected living-relative mitochondrial reference. "
+            "The CNN + BiGRU supplies guesses only where alignment cannot provide a base. These fallback "
+            "guesses are unvalidated; neither method recovers extinct-specific states or corrects C-to-T damage."
+        ),
     }

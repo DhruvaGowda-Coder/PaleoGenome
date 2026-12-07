@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight, CheckCircle2, CircleDashed, Dna, ExternalLink } from "lucide-react";
 import { WorkspaceShell } from "@/components/app/WorkspaceShell";
 import pilot from "../../../public/data/mammoth-pilot.json";
+import benchmark from "../../../public/data/imputation-benchmark.json";
 
 const taxa = [
   { name: "Woolly mammoth", latin: "Mammuthus spp.", source: "PRJEB42269", href: "https://www.ebi.ac.uk/ena/browser/view/PRJEB42269", status: "Pilot reads summarized", tone: "ready", note: "Raw Krestovka paired reads are summarized below. This is input QC, not a reconstruction benchmark." },
@@ -31,6 +32,21 @@ export default function ResearchDataPage() {
             The site covers ten extinct taxa, but public references, raw ancient reads, and validation-grade datasets are different things. This page tracks which leads are ready for review and what has actually been measured so far.
           </p>
         </header>
+
+        <section aria-labelledby="benchmark-title" className="mb-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <div className="border-b border-slate-200 pb-4">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-800">Controlled evaluation · {benchmark.generatedAt}</p>
+            <h2 id="benchmark-title" className="mt-1 text-2xl font-semibold text-slate-950">What the current methods recover</h2>
+            <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-700">We hid 8,920 known bases in contiguous 20-base gaps inside the final 20% of the same nine mitochondrial reference records. This checks simulated gap filling only; it is not an independent-specimen or real damaged-read test.</p>
+          </div>
+          <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <BenchmarkMetric label="CNN + BiGRU" value={`${(benchmark.overall.neural.accuracy * 100).toFixed(2)}%`} detail={`${format(benchmark.overall.neural.correct)} / ${format(benchmark.overall.neural.evaluated)} masked bases`} />
+            <BenchmarkMetric label="Local-context baseline" value={`${(benchmark.overall.same_reference_context.accuracy * 100).toFixed(2)}%`} detail="Bidirectional order-0 to order-3 context" />
+            <BenchmarkMetric label="Living-relative transfer" value={`${(benchmark.overall.sister_reference.accuracy * 100).toFixed(2)}%`} detail="Copies aligned bases; leaves gaps unknown" />
+            <BenchmarkMetric label="Reference-first hybrid" value={`${(benchmark.overall.reference_first_hybrid.accuracy * 100).toFixed(2)}%`} detail="Relative-copy first, CNN fallback for unaligned gaps" />
+          </dl>
+          <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950"><strong>Interpretation:</strong> the hybrid’s higher score mostly reflects copying a close living-relative sequence. It is a comparison tool, not 81.05% accuracy on real ancient DNA, and it cannot recover extinct-specific variants.</p>
+        </section>
 
         <section aria-labelledby="pilot-title" className="mb-8 rounded-2xl border border-teal-200 bg-white p-5 shadow-sm sm:p-7">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
@@ -109,4 +125,8 @@ export default function ResearchDataPage() {
 
 function PilotMetric({ label, value }: { label: string; value: string }) {
   return <div className="rounded-xl border border-slate-200 bg-white p-4"><dt className="text-xs font-medium uppercase tracking-wide text-slate-600">{label}</dt><dd className="mt-2 break-words font-mono text-lg font-semibold text-slate-950">{value}</dd></div>;
+}
+
+function BenchmarkMetric({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return <div className="rounded-xl border border-slate-200 bg-slate-50 p-4"><dt className="text-xs font-semibold uppercase tracking-wide text-slate-600">{label}</dt><dd className="mt-2 font-mono text-2xl font-bold tabular-nums text-slate-950">{value}</dd><p className="mt-1 text-xs leading-5 text-slate-600">{detail}</p></div>;
 }

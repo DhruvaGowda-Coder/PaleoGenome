@@ -16,8 +16,8 @@ PaleoGenome is a full-stack college research prototype for exploring ancient mit
 2. Open **DNA Reconstruction** and download the included [woolly mammoth mitochondrial reference FASTA](public/examples/woolly-mammoth-NC_007596.2.fasta). It is the public GenBank reference **NC_007596.2**, not raw ancient reads. The same accession is part of the current reference training collection, so use it to demonstrate the interface, not as independent validation.
 3. Upload that `.fasta` file. You can also paste a FASTA header and sequence into the text area.
 4. Enter start position **500** and end position **549**, then click **Mask region**. These known bases will be hidden as `N`; the original letters stay in this browser session for checking.
-5. Click **Run experimental baseline**. The CNN + BiGRU fills unknown positions. Optionally run **Compare with living-relative reference** as a separate baseline.
-6. Open **Model Results**. It displays sequence composition and, for the masked positions, how many predictions match the known original letters. Clear the DNA input and the run-specific graph disappears.
+5. Click **Run experimental baseline** to see the CNN + BiGRU output. Then select **Woolly Mammoth** and click **Run reference-first hybrid**. That method copies aligned bases from the Asian-elephant mitochondrial reference and uses the neural model only where alignment cannot supply a base.
+6. Open **Model Results**. It compares both outputs and counts matches only at the bases you deliberately hid. The 500–549 example uses a reference that was part of the training collection, so its run score is a workflow demonstration, not independent validation. Clear the DNA input and the run-specific graph disappears.
 
 The per-run masked-base score is a controlled masking result on the selected sequence. It is not accuracy on naturally damaged or missing ancient DNA. Natural `N` positions have no known truth and are excluded from scoring.
 
@@ -41,9 +41,9 @@ Open [http://localhost:3000](http://localhost:3000). On localhost the frontend c
 
 ## Current model evidence and limits
 
-The CNN + BiGRU was trained on nine mitochondrial reference sequences (151,340 bp total) using simulated `N` masks. In the deterministic held-out synthetic gap benchmark it recovered **34.26%** of 8,920 masked bases. This is modest and is not real ancient-read accuracy. The separate living-relative transfer baseline scored **79.67% overall** (48.75%–96.96% by taxon); it copies aligned letters and is not a neural prediction or an ancestral-state estimate.
+The CNN + BiGRU was trained on nine accession/header-verified mitochondrial reference sequences (151,340 bp total) using simulated `N` masks; no raw ancient reads were used for training. In the deterministic held-out synthetic gap benchmark it recovered **34.26%** of 8,920 masked bases. A corrected bidirectional local-context baseline scored **32.39%**. Living-relative transfer scored **79.67% overall** (48.75%–96.96% by taxon); the reference-first hybrid scored **81.05%** (51.25%–96.96% by taxon) by using that transfer first and neural guesses only where alignment could not supply a base. These are simulated gaps in held-out regions of the same accession records, not independent specimens or real ancient-read accuracy. The higher comparative scores mostly reflect copying homologous bases and cannot recover extinct-specific variants.
 
-The backend does not process raw FASTQ reads, detect post-mortem damage, correct known C→T substitutions, or identify species. The mammoth FASTQ pilot has input-quality summaries only. The project still needs specimen-level mapping, damage-aware analysis, and independent read/specimen holdouts before research-grade claims.
+The backend does not process raw FASTQ reads, detect post-mortem damage, correct known C→T substitutions, or identify species. The mammoth FASTQ pilot has input-quality summaries only. Centering the CNN window did not improve the held-out masked-base score, so the checkpoint and its baseline score were left intact. The project still needs specimen-level mapping, damage-aware analysis, and independent read/specimen holdouts before research-grade claims.
 
 ## Publish the frontend and backend
 

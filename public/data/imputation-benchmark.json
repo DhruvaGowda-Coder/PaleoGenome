@@ -1,13 +1,15 @@
 {
   "title": "Synthetic mitochondrial gap-fill baseline comparison",
-  "generatedAt": "2026-11-29",
+  "generatedAt": "2026-12-07",
   "scope": "Curated reference sequences with simulated 20-base N gaps in final 20% contiguous region of the same accession. This does not test real ancient reads, deamination repair, independent specimens, or species identification.",
   "windowSize": 128,
   "masking": "Two 20-base contiguous gaps per non-overlapping validation window; target bases were known reference bases.",
   "methods": {
     "neural": "Current trained CNN + BiGRU checkpoint.",
-    "same_reference_context": "Order-0 to order-3 nucleotide-context lookup trained on first 80% of the target accession.",
-    "sister_reference": "Origin-aware transfer from the listed living-relative mitochondrial reference; unresolved alignment columns count incorrect."
+    "neural_centered": "Same CNN + BiGRU checkpoint, with each hidden gap centered inside a full 128-base context window.",
+    "same_reference_context": "Bidirectional order-0 to order-3 nucleotide-context lookup trained on the first 80% of the target accession and conditioned on the immediate known flanks of each gap.",
+    "sister_reference": "Origin-aware transfer from the listed living-relative mitochondrial reference; unresolved alignment columns count incorrect.",
+    "reference_first_hybrid": "Uses the living-relative aligned base where available and the CNN + BiGRU prediction only at unresolved alignment columns."
   },
   "overall": {
     "neural": {
@@ -15,15 +17,25 @@
       "evaluated": 8920,
       "accuracy": 0.3426
     },
-    "same_reference_context": {
-      "correct": 2714,
+    "neural_centered": {
+      "correct": 3046,
       "evaluated": 8920,
-      "accuracy": 0.3043
+      "accuracy": 0.3415
+    },
+    "same_reference_context": {
+      "correct": 2889,
+      "evaluated": 8920,
+      "accuracy": 0.3239
     },
     "sister_reference": {
       "correct": 7107,
       "evaluated": 8920,
       "accuracy": 0.7967
+    },
+    "reference_first_hybrid": {
+      "correct": 7230,
+      "evaluated": 8920,
+      "accuracy": 0.8105
     }
   },
   "bySpecies": {
@@ -35,12 +47,22 @@
           "evaluated": 1040,
           "accuracy": 0.3337
         },
-        "same_reference_context": {
-          "correct": 303,
+        "neural_centered": {
+          "correct": 344,
           "evaluated": 1040,
-          "accuracy": 0.2913
+          "accuracy": 0.3308
+        },
+        "same_reference_context": {
+          "correct": 350,
+          "evaluated": 1040,
+          "accuracy": 0.3365
         },
         "sister_reference": {
+          "correct": 967,
+          "evaluated": 1040,
+          "accuracy": 0.9298
+        },
+        "reference_first_hybrid": {
           "correct": 967,
           "evaluated": 1040,
           "accuracy": 0.9298
@@ -61,12 +83,22 @@
           "evaluated": 1000,
           "accuracy": 0.344
         },
-        "same_reference_context": {
-          "correct": 320,
+        "neural_centered": {
+          "correct": 349,
           "evaluated": 1000,
-          "accuracy": 0.32
+          "accuracy": 0.349
+        },
+        "same_reference_context": {
+          "correct": 372,
+          "evaluated": 1000,
+          "accuracy": 0.372
         },
         "sister_reference": {
+          "correct": 892,
+          "evaluated": 1000,
+          "accuracy": 0.892
+        },
+        "reference_first_hybrid": {
           "correct": 892,
           "evaluated": 1000,
           "accuracy": 0.892
@@ -87,12 +119,22 @@
           "evaluated": 1040,
           "accuracy": 0.3471
         },
-        "same_reference_context": {
-          "correct": 301,
+        "neural_centered": {
+          "correct": 360,
           "evaluated": 1040,
-          "accuracy": 0.2894
+          "accuracy": 0.3462
+        },
+        "same_reference_context": {
+          "correct": 362,
+          "evaluated": 1040,
+          "accuracy": 0.3481
         },
         "sister_reference": {
+          "correct": 966,
+          "evaluated": 1040,
+          "accuracy": 0.9288
+        },
+        "reference_first_hybrid": {
           "correct": 966,
           "evaluated": 1040,
           "accuracy": 0.9288
@@ -113,15 +155,25 @@
           "evaluated": 1040,
           "accuracy": 0.301
         },
-        "same_reference_context": {
-          "correct": 313,
+        "neural_centered": {
+          "correct": 312,
           "evaluated": 1040,
-          "accuracy": 0.301
+          "accuracy": 0.3
+        },
+        "same_reference_context": {
+          "correct": 309,
+          "evaluated": 1040,
+          "accuracy": 0.2971
         },
         "sister_reference": {
           "correct": 804,
           "evaluated": 1040,
           "accuracy": 0.7731
+        },
+        "reference_first_hybrid": {
+          "correct": 818,
+          "evaluated": 1040,
+          "accuracy": 0.7865
         }
       },
       "sisterReferenceIdentityToTarget": 0.8886,
@@ -139,15 +191,25 @@
           "evaluated": 1040,
           "accuracy": 0.3365
         },
-        "same_reference_context": {
-          "correct": 268,
+        "neural_centered": {
+          "correct": 341,
           "evaluated": 1040,
-          "accuracy": 0.2577
+          "accuracy": 0.3279
+        },
+        "same_reference_context": {
+          "correct": 273,
+          "evaluated": 1040,
+          "accuracy": 0.2625
         },
         "sister_reference": {
           "correct": 507,
           "evaluated": 1040,
           "accuracy": 0.4875
+        },
+        "reference_first_hybrid": {
+          "correct": 533,
+          "evaluated": 1040,
+          "accuracy": 0.5125
         }
       },
       "sisterReferenceIdentityToTarget": 0.7972,
@@ -165,12 +227,22 @@
           "evaluated": 1000,
           "accuracy": 0.319
         },
-        "same_reference_context": {
-          "correct": 285,
+        "neural_centered": {
+          "correct": 325,
           "evaluated": 1000,
-          "accuracy": 0.285
+          "accuracy": 0.325
+        },
+        "same_reference_context": {
+          "correct": 295,
+          "evaluated": 1000,
+          "accuracy": 0.295
         },
         "sister_reference": {
+          "correct": 813,
+          "evaluated": 1000,
+          "accuracy": 0.813
+        },
+        "reference_first_hybrid": {
           "correct": 813,
           "evaluated": 1000,
           "accuracy": 0.813
@@ -191,12 +263,22 @@
           "evaluated": 920,
           "accuracy": 0.3359
         },
-        "same_reference_context": {
-          "correct": 295,
+        "neural_centered": {
+          "correct": 310,
           "evaluated": 920,
-          "accuracy": 0.3207
+          "accuracy": 0.337
+        },
+        "same_reference_context": {
+          "correct": 282,
+          "evaluated": 920,
+          "accuracy": 0.3065
         },
         "sister_reference": {
+          "correct": 892,
+          "evaluated": 920,
+          "accuracy": 0.9696
+        },
+        "reference_first_hybrid": {
           "correct": 892,
           "evaluated": 920,
           "accuracy": 0.9696
@@ -217,15 +299,25 @@
           "evaluated": 1080,
           "accuracy": 0.3991
         },
-        "same_reference_context": {
-          "correct": 372,
+        "neural_centered": {
+          "correct": 426,
           "evaluated": 1080,
-          "accuracy": 0.3444
+          "accuracy": 0.3944
+        },
+        "same_reference_context": {
+          "correct": 381,
+          "evaluated": 1080,
+          "accuracy": 0.3528
         },
         "sister_reference": {
           "correct": 593,
           "evaluated": 1080,
           "accuracy": 0.5491
+        },
+        "reference_first_hybrid": {
+          "correct": 676,
+          "evaluated": 1080,
+          "accuracy": 0.6259
         }
       },
       "sisterReferenceIdentityToTarget": 0.8049,
@@ -243,12 +335,22 @@
           "evaluated": 760,
           "accuracy": 0.3711
         },
-        "same_reference_context": {
-          "correct": 257,
+        "neural_centered": {
+          "correct": 279,
           "evaluated": 760,
-          "accuracy": 0.3382
+          "accuracy": 0.3671
+        },
+        "same_reference_context": {
+          "correct": 265,
+          "evaluated": 760,
+          "accuracy": 0.3487
         },
         "sister_reference": {
+          "correct": 673,
+          "evaluated": 760,
+          "accuracy": 0.8855
+        },
+        "reference_first_hybrid": {
           "correct": 673,
           "evaluated": 760,
           "accuracy": 0.8855
@@ -262,5 +364,5 @@
       }
     }
   },
-  "interpretation": "Reference-assisted completion can look highly accurate when a close reference exists because it copies homologous bases; it is not de novo ancestral reconstruction and cannot resolve true extinct-specific variants. These scores must not be described as real ancient-DNA model accuracy."
+  "interpretation": "Reference-assisted completion can look highly accurate when a close reference exists because it copies homologous bases; it is not de novo ancestral reconstruction and cannot resolve true extinct-specific variants. The hybrid uses neural guesses only when the relative does not cover a position. These scores must not be described as real ancient-DNA model accuracy."
 }
