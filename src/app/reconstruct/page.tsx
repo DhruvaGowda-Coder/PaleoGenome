@@ -104,6 +104,7 @@ export default function ReconstructionPage() {
   const [activeId, setActiveId] = useState("");
   const [manualText, setManualText] = useState("");
   const [parseErrors, setParseErrors] = useState<string[]>([]);
+  const [loadingExample, setLoadingExample] = useState(false);
   const [maskedPositions, setMaskedPositions] = useState<Set<number>>(new Set());
   const [maskStart, setMaskStart] = useState("");
   const [maskEnd, setMaskEnd] = useState("");
@@ -207,6 +208,21 @@ export default function ReconstructionPage() {
       setParseErrors(["The selected file could not be read. Try another FASTA file."]);
     }
     event.target.value = "";
+  }
+
+  async function loadAncientReadExample() {
+    setLoadingExample(true);
+    try {
+      const response = await fetch("/examples/krestovka-ancient-read-sample.fasta");
+      if (!response.ok) throw new Error("The example FASTA could not be loaded.");
+      const text = await response.text();
+      const parsed = parseFastaText(text, "upload", "Krestovka mammoth ancient reads (ENA ERR5032110)", false);
+      receiveRecords(parsed.records, parsed.errors);
+    } catch (error) {
+      setParseErrors([error instanceof Error ? error.message : "The example FASTA could not be loaded."]);
+    } finally {
+      setLoadingExample(false);
+    }
   }
 
   function loadManualSequence() {
@@ -375,6 +391,14 @@ export default function ReconstructionPage() {
               <FieldLabel htmlFor="fasta-file">Upload FASTA file</FieldLabel>
               <input id="fasta-file" type="file" accept=".fa,.fasta,.fna,.fas,.txt,text/plain" onChange={handleFile} className="block w-full cursor-pointer rounded-lg border border-slate-300 bg-white text-sm text-slate-700 file:mr-4 file:border-0 file:bg-teal-800 file:px-4 file:py-2.5 file:font-semibold file:text-white hover:file:bg-teal-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700" />
               <p className="mt-2 text-xs text-slate-600">FASTA records may contain A, C, G, T, IUPAC ambiguity symbols, and N.</p>
+            </div>
+
+            <div className="mt-5 rounded-xl border border-teal-200 bg-teal-50/70 p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <button type="button" onClick={loadAncientReadExample} disabled={loadingExample} className="rounded-lg bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:cursor-wait disabled:opacity-60">{loadingExample ? "Loading reads…" : "Load real ancient-read example"}</button>
+                <a href="/examples/krestovka-ancient-read-sample.fasta" download className="text-sm font-semibold text-teal-900 underline underline-offset-2 hover:text-teal-700">Download 25-read FASTA</a>
+              </div>
+              <p className="mt-3 text-xs leading-5 text-slate-700"><strong>Krestovka mammoth · <a className="underline underline-offset-2" href="https://www.ebi.ac.uk/ena/browser/view/ERR5032110" target="_blank" rel="noreferrer">ENA run ERR5032110</a>.</strong> This is a small excerpt of real archived sequencing reads, not generated demo DNA. Its published library was UDG-treated, which reduces typical deamination (<a className="underline underline-offset-2" href="https://doi.org/10.1016/j.cell.2025.08.003" target="_blank" rel="noreferrer">study details</a>); this app does not detect or correct damage. FASTA also omits the original per-base quality scores. Use it to load and inspect real reads, or mask known bases to test the interface—not to claim ancient-read accuracy.</p>
             </div>
 
             <div className="mt-6 border-t border-slate-200 pt-5">
