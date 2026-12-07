@@ -83,7 +83,7 @@ export function StyledDropdown({ id, value, options, onChange, disabled = false,
         <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && !disabled && (
-        <div id={`${id}-options`} role="listbox" aria-labelledby={id} className="dropdown-scrollbar absolute left-0 right-0 top-full z-50 mt-2 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/15 ring-1 ring-black/5">
+        <div id={`${id}-options`} role="listbox" aria-labelledby={id} className="dropdown-scrollbar absolute left-0 right-0 top-full z-50 mt-2 max-h-64 overflow-x-hidden overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl shadow-slate-900/15 ring-1 ring-black/5">
           {options.map((option, index) => {
             const isSelected = option.value === value;
             const isActive = index === activeIndex;
@@ -97,7 +97,7 @@ export function StyledDropdown({ id, value, options, onChange, disabled = false,
                 tabIndex={-1}
                 onKeyDown={(event) => handleOptionKeyDown(event, index)}
                 onClick={() => { onChange?.(option.value); setOpen(false); triggerRef.current?.focus(); }}
-                className={`flex min-h-9 w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors ${isSelected ? "bg-teal-50 font-semibold text-teal-900" : isActive ? "bg-slate-100 text-slate-950" : "text-slate-700 hover:bg-slate-50 hover:text-slate-950"}`}
+                className={`flex min-h-9 w-full items-center justify-between gap-2 whitespace-normal break-words rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors ${isSelected ? "bg-teal-50 font-semibold text-teal-900" : isActive ? "bg-slate-100 text-slate-950" : "text-slate-700 hover:bg-slate-50 hover:text-slate-950"}`}
               >
                 <span>{option.label}</span>
                 {isSelected && <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-teal-800" />}

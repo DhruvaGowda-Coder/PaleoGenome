@@ -219,23 +219,28 @@ body {
 /* Light scrollbar for the white custom dropdown menu. */
 .dropdown-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #8acfc3 #f1f5f9;
+  scrollbar-color: rgba(100, 116, 139, 0.52) transparent;
 }
 .dropdown-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 0;
+}
+.dropdown-scrollbar::-webkit-scrollbar:horizontal {
+  display: none;
+  height: 0;
 }
 .dropdown-scrollbar::-webkit-scrollbar-track {
   border-radius: 9999px;
-  background: #f1f5f9;
+  background: rgba(148, 163, 184, 0.08);
 }
 .dropdown-scrollbar::-webkit-scrollbar-thumb {
-  border: 1px solid #f1f5f9;
+  border: 1px solid rgba(255, 255, 255, 0.72);
   border-radius: 9999px;
-  background: #8acfc3;
+  background: rgba(100, 116, 139, 0.48);
+  backdrop-filter: blur(6px);
 }
 .dropdown-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #0f766e;
+  background: rgba(71, 85, 105, 0.68);
 }
 
 /* Respect reduced motion */
