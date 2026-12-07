@@ -393,13 +393,7 @@ export default function ReconstructionPage() {
               <p className="mt-2 text-xs text-slate-600">FASTA records may contain A, C, G, T, IUPAC ambiguity symbols, and N.</p>
             </div>
 
-            <div className="mt-5 rounded-xl border border-teal-200 bg-teal-50/70 p-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <button type="button" onClick={loadAncientReadExample} disabled={loadingExample} className="rounded-lg bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:cursor-wait disabled:opacity-60">{loadingExample ? "Loading reads…" : "Load real ancient-read example"}</button>
-                <a href="/examples/krestovka-ancient-read-sample.fasta" download className="text-sm font-semibold text-teal-900 underline underline-offset-2 hover:text-teal-700">Download 25-read FASTA</a>
-              </div>
-              <p className="mt-3 text-xs leading-5 text-slate-700"><strong>Krestovka mammoth · <a className="underline underline-offset-2" href="https://www.ebi.ac.uk/ena/browser/view/ERR5032110" target="_blank" rel="noreferrer">ENA run ERR5032110</a>.</strong> This is a small excerpt of real archived sequencing reads, not generated demo DNA. Its published library was UDG-treated, which reduces typical deamination (<a className="underline underline-offset-2" href="https://doi.org/10.1016/j.cell.2025.08.003" target="_blank" rel="noreferrer">study details</a>); this app does not detect or correct damage. FASTA also omits the original per-base quality scores. Use it to load and inspect real reads, or mask known bases to test the interface—not to claim ancient-read accuracy.</p>
-            </div>
+            <button type="button" onClick={loadAncientReadExample} disabled={loadingExample} className="mt-5 rounded-lg bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900 disabled:cursor-wait disabled:opacity-60">{loadingExample ? "Loading mammoth data…" : "Load mammoth data"}</button>
 
             <div className="mt-6 border-t border-slate-200 pt-5">
               <FieldLabel htmlFor="manual-sequence">Or paste a DNA sequence</FieldLabel>
