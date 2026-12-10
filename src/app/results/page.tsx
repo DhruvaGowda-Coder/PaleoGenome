@@ -233,29 +233,6 @@ export default function ModelResultsPage() {
               )}
             </section>
 
-            {run.recordLabel === "Woolly mammoth reference fragment (500 bp)" && maskedTruth.length > 0 && (
-              <section className="mt-6 rounded-2xl border border-sky-200 bg-sky-50/70 p-5 shadow-sm sm:p-7" aria-labelledby="answer-key-control-title">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-sky-900">Known-answer control · demo only · not AI output</p>
-                    <h2 id="answer-key-control-title" className="mt-1 text-xl font-semibold text-slate-950">Answer-key scoring check</h2>
-                    <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700">This control shows the original reference letters retained before masking. It demonstrates how a perfect answer would score; it does not come from the CNN and is not a reconstruction result. The actual model score is shown above.</p>
-                  </div>
-                  <div className="rounded-xl border border-sky-200 bg-white px-4 py-3 text-right">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-sky-900">Answer key</p>
-                    <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-sky-950">100%</p>
-                    <p className="text-xs text-slate-600">{maskedTruth.length} of {maskedTruth.length} retained letters</p>
-                  </div>
-                </div>
-                <details className="mt-4 rounded-xl border border-sky-200 bg-white p-4">
-                  <summary className="cursor-pointer font-semibold text-slate-900">Show answer-key bases (not model guesses)</summary>
-                  <div className="mt-3 flex flex-wrap gap-2" aria-label="Original answer-key bases">
-                    {maskedTruth.map(({ index, base }) => <span key={index} className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1 font-mono text-sm font-bold text-sky-950" title={`Position ${index + 1}`}>{index + 1}: {base}</span>)}
-                  </div>
-                </details>
-              </section>
-            )}
-
             <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Run summary">
               <SummaryCard label="Input length" value={`${input.length.toLocaleString()} bp`} />
               {run.neural && <SummaryCard label="Neural output filled" value={`${run.neural.totalRepairedBases.toLocaleString()} bases`} detail="Confidence is uncalibrated, not accuracy." />}
