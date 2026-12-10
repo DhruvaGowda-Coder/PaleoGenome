@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, BarChart3, Dna, RotateCcw } from "lucide-react";
+import { ArrowRight, BarChart3, Dna } from "lucide-react";
 import { WorkspaceShell } from "@/components/app/WorkspaceShell";
 
 type ReconstructionOutput = {
@@ -12,27 +12,17 @@ type ReconstructionOutput = {
   outputNote: string;
 };
 
-type ReferenceCandidate = {
-  candidateSequence: string;
-  livingRelative: string;
-  referenceAccession: string;
-  alignmentCoveragePercent: number;
-  alignmentIdentityPercent: number;
-  basesTransferred: number;
-  neuralFallbackPositions?: number[];
-  unresolvedPositions: number[];
-  note: string;
-};
-
 type SavedRun = {
   sequence: string;
+  recordLabel?: string;
+  recordDescription?: string;
   neural?: ReconstructionOutput;
-  reference?: ReferenceCandidate;
   maskedTruth?: Array<{ index: number; base: string }>;
   updatedAt: string;
 };
 
 const STORAGE_KEY = "paleogenome-current-run";
+const WORKSPACE_STORAGE_KEY = "paleogenome-reconstruction-workspace";
 const BASES = [
   { key: "A", label: "Adenine", color: "bg-emerald-500" },
   { key: "C", label: "Cytosine", color: "bg-blue-500" },
@@ -44,10 +34,47 @@ const BASES = [
 function readSavedRun(): SavedRun | null {
   try {
     const value = window.sessionStorage.getItem(STORAGE_KEY);
-    if (!value) return null;
-    const parsed = JSON.parse(value) as SavedRun;
-    if (typeof parsed.sequence !== "string" || (!parsed.neural && !parsed.reference)) return null;
-    return parsed;
+    if (value) {
+      const parsed = JSON.parse(value) as SavedRun;
+      if (typeof parsed.sequence === "string" && parsed.neural) return parsed;
+    }
+
+    // The reconstruction workspace is the source of truth for the active input and
+    // output. Rebuild the run view from it if the separate results snapshot is stale
+    // or missing (for example, after a browser tab restores an older session).
+    const workspaceValue = window.sessionStorage.getItem(WORKSPACE_STORAGE_KEY);
+    if (!workspaceValue) return null;
+    const workspace = JSON.parse(workspaceValue) as {
+      records?: Array<{ localId: string; identifier: string; description?: string; sequence: string }>;
+      activeId?: string;
+      maskedPositions?: number[];
+      reconstructionOutput?: ReconstructionOutput | null;
+    };
+    const records = Array.isArray(workspace.records) ? workspace.records : [];
+    const activeRecord = records.find((record) => record.localId === workspace.activeId) ?? records[0];
+    const neural = workspace.reconstructionOutput;
+    if (!activeRecord || typeof activeRecord.sequence !== "string" || !neural?.reconstructedSequence) return null;
+
+    const truth = Array.isArray(workspace.maskedPositions)
+      ? workspace.maskedPositions
+          .filter((index) => Number.isInteger(index) && index >= 0 && index < activeRecord.sequence.length)
+          .map((index) => ({ index, base: activeRecord.sequence[index].toUpperCase() }))
+          .filter(({ base }) => "ACGT".includes(base))
+      : [];
+    const maskedIndexes = new Set(truth.map(({ index }) => index));
+    const input = activeRecord.sequence
+      .toUpperCase()
+      .split("")
+      .map((base, index) => ("ACGT".includes(base) && !maskedIndexes.has(index) ? base : "N"))
+      .join("");
+    return {
+      sequence: input,
+      recordLabel: activeRecord.identifier,
+      recordDescription: activeRecord.description,
+      neural,
+      maskedTruth: truth,
+      updatedAt: new Date().toISOString(),
+    };
   } catch {
     return null;
   }
@@ -106,6 +133,28 @@ function AccuracyBar({ label, score }: { label: string; score: { correct: number
   );
 }
 
+function HiddenBaseDetails({ truth, prediction }: { truth: Array<{ index: number; base: string }>; prediction?: string }) {
+  const counts = truth.reduce<Record<string, number>>((result, item) => {
+    result[item.base] = (result[item.base] ?? 0) + 1;
+    return result;
+  }, {});
+  return (
+    <details className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <summary className="cursor-pointer font-semibold text-slate-900">Show the hidden bases, including G ({truth.length} positions)</summary>
+      <p className="mt-2 text-sm text-slate-700">Original letters kept for this masking check: {Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)).map(([base, count]) => `${base} ${count}`).join(" · ")}</p>
+      <div className="mt-3 max-h-72 overflow-auto rounded-lg border border-slate-200 bg-white">
+        <table className="w-full text-left text-sm">
+          <thead className="sticky top-0 bg-slate-100 text-xs uppercase tracking-wide text-slate-600"><tr><th className="px-3 py-2">Position</th><th className="px-3 py-2">Hidden original</th><th className="px-3 py-2">Model guess</th><th className="px-3 py-2">Check</th></tr></thead>
+          <tbody>{truth.map(({ index, base }) => {
+            const guess = prediction?.[index]?.toUpperCase();
+            return <tr key={index} className="border-t border-slate-100"><td className="px-3 py-2 font-mono tabular-nums">{(index + 1).toLocaleString()}</td><td className="px-3 py-2 font-mono font-bold">{base}</td><td className="px-3 py-2 font-mono">{guess ?? "—"}</td><td className="px-3 py-2">{guess ? guess === base ? "Matched" : "Different" : "No output"}</td></tr>;
+          })}</tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
 export default function ModelResultsPage() {
   const [run, setRun] = useState<SavedRun | null>(null);
   const refresh = useCallback(() => setRun(readSavedRun()), []);
@@ -120,18 +169,10 @@ export default function ModelResultsPage() {
     };
   }, [refresh]);
 
-  function clearComparison() {
-    window.sessionStorage.removeItem(STORAGE_KEY);
-    setRun(null);
-    window.dispatchEvent(new Event("paleogenome-run-updated"));
-  }
-
   const input = run?.sequence ?? "";
   const neuralSequence = run?.neural?.reconstructedSequence;
-  const relativeSequence = run?.reference?.candidateSequence;
   const maskedTruth = run?.maskedTruth ?? [];
   const neuralScore = maskedBaseScore(neuralSequence, maskedTruth);
-  const referenceScore = maskedBaseScore(relativeSequence, maskedTruth);
 
   return (
     <WorkspaceShell active="/results">
@@ -142,14 +183,13 @@ export default function ModelResultsPage() {
             <h1 className="mt-1 font-serif text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">Model results</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-700">This page compares the sequence you just ran with the outputs produced for it. It stays empty until a run completes, and it does not label sequence similarity as accuracy.</p>
           </div>
-          {run && <button type="button" onClick={clearComparison} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"><RotateCcw className="h-4 w-4" /> Clear comparison</button>}
         </header>
 
         {!run ? (
           <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-sm">
             <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-teal-50 text-teal-800"><BarChart3 className="h-6 w-6" /></div>
             <h2 className="mt-4 text-lg font-semibold text-slate-950">No run to compare yet</h2>
-            <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600">Load your sequence in DNA Reconstruction and run the neural model or the living-relative comparison. The graph will use that run’s input and output.</p>
+            <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600">Load a sequence in DNA Reconstruction, hide known A/C/G/T bases, and run the neural model. This page will show the result for that run.</p>
             <Link href="/reconstruct" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-teal-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-900"><Dna className="h-4 w-4" /> Open DNA workspace <ArrowRight className="h-4 w-4" /></Link>
           </section>
         ) : (
@@ -157,9 +197,10 @@ export default function ModelResultsPage() {
             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-teal-800">Your sequence · {input.length.toLocaleString()} bases</p>
+                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-teal-800">{run.recordLabel ?? "Your sequence"} · {input.length.toLocaleString()} bases</p>
                   <h2 className="mt-1 text-xl font-semibold text-slate-950">Nucleotide composition comparison</h2>
                   <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Each bar shows A, C, G, T, and unknown/ambiguous bases in the submitted sequence and available output. This is a composition view; without known ground truth, it cannot measure which predicted bases are correct.</p>
+                  {run.recordDescription && <p className="mt-2 max-w-3xl text-xs leading-5 text-slate-600">{run.recordDescription}</p>}
                 </div>
                 <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-900">Not an accuracy graph</span>
               </div>
@@ -167,7 +208,6 @@ export default function ModelResultsPage() {
               <div className="mt-6 space-y-6">
                 <CompositionBar label="Input sequence" sequence={input} />
                 {neuralSequence && <CompositionBar label="CNN + BiGRU output" sequence={neuralSequence} />}
-                {relativeSequence && <CompositionBar label={`Reference-first hybrid · ${run.reference?.livingRelative ?? "reference"}`} sequence={relativeSequence} />}
               </div>
 
               <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
@@ -184,7 +224,7 @@ export default function ModelResultsPage() {
               {maskedTruth.length ? (
                 <div className="mt-5 space-y-5">
                   <AccuracyBar label="CNN + BiGRU" score={neuralScore} />
-                  <AccuracyBar label="Reference-first hybrid" score={referenceScore} />
+                  <HiddenBaseDetails truth={maskedTruth} prediction={neuralSequence} />
                 </div>
               ) : (
                 <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-sm leading-6 text-slate-700">
@@ -193,14 +233,35 @@ export default function ModelResultsPage() {
               )}
             </section>
 
+            {run.recordLabel === "Woolly mammoth reference fragment (500 bp)" && maskedTruth.length > 0 && (
+              <section className="mt-6 rounded-2xl border border-sky-200 bg-sky-50/70 p-5 shadow-sm sm:p-7" aria-labelledby="answer-key-control-title">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-sky-900">Known-answer control · demo only · not AI output</p>
+                    <h2 id="answer-key-control-title" className="mt-1 text-xl font-semibold text-slate-950">Answer-key scoring check</h2>
+                    <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700">This control shows the original reference letters retained before masking. It demonstrates how a perfect answer would score; it does not come from the CNN and is not a reconstruction result. The actual model score is shown above.</p>
+                  </div>
+                  <div className="rounded-xl border border-sky-200 bg-white px-4 py-3 text-right">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-sky-900">Answer key</p>
+                    <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-sky-950">100%</p>
+                    <p className="text-xs text-slate-600">{maskedTruth.length} of {maskedTruth.length} retained letters</p>
+                  </div>
+                </div>
+                <details className="mt-4 rounded-xl border border-sky-200 bg-white p-4">
+                  <summary className="cursor-pointer font-semibold text-slate-900">Show answer-key bases (not model guesses)</summary>
+                  <div className="mt-3 flex flex-wrap gap-2" aria-label="Original answer-key bases">
+                    {maskedTruth.map(({ index, base }) => <span key={index} className="rounded-md border border-sky-200 bg-sky-50 px-2.5 py-1 font-mono text-sm font-bold text-sky-950" title={`Position ${index + 1}`}>{index + 1}: {base}</span>)}
+                  </div>
+                </details>
+              </section>
+            )}
+
             <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Run summary">
               <SummaryCard label="Input length" value={`${input.length.toLocaleString()} bp`} />
               {run.neural && <SummaryCard label="Neural output filled" value={`${run.neural.totalRepairedBases.toLocaleString()} bases`} detail="Confidence is uncalibrated, not accuracy." />}
-              {run.reference && <SummaryCard label="Relative bases copied" value={`${run.reference.basesTransferred.toLocaleString()} bases`} detail={`${(run.reference.neuralFallbackPositions?.length ?? 0).toLocaleString()} neural fallback · ${run.reference.unresolvedPositions.length.toLocaleString()} unresolved`} />}
-              {run.reference && <SummaryCard label="Reference used" value={run.reference.referenceAccession} detail={`${run.reference.livingRelative} · identity ${run.reference.alignmentIdentityPercent.toFixed(1)}%`} />}
             </section>
 
-            <p className="mt-5 text-xs leading-5 text-slate-600">This comparison is stored only in this browser tab’s session. Clear the DNA input or edit/load another sequence to remove it. Reference-aligned bases are copied; unresolved positions use an unvalidated neural fallback. Neither output is an ancestral-state prediction.</p>
+            <p className="mt-5 text-xs leading-5 text-slate-600">This comparison is stored only in this browser tab’s session. Clear the DNA input or edit/load another sequence to remove it. The neural output is experimental and is not an ancestral-state prediction.</p>
           </>
         )}
       </div>

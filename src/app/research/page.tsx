@@ -29,23 +29,36 @@ export default function ResearchDataPage() {
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-800">Evidence and data readiness</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">Research data, with limits made visible</h1>
           <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-700 sm:text-base">
-            The site covers ten extinct taxa, but public references, raw ancient reads, and validation-grade datasets are different things. This page tracks which leads are ready for review and what has actually been measured so far.
+            The site features ten extinct animals. The current model was trained on nine verified mitochondrial reference sequences. A species shown on the website is not automatically part of the model or supported by ancient read data.
           </p>
         </header>
 
         <section aria-labelledby="benchmark-title" className="mb-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
           <div className="border-b border-slate-200 pb-4">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-800">Controlled evaluation · {benchmark.generatedAt}</p>
-            <h2 id="benchmark-title" className="mt-1 text-2xl font-semibold text-slate-950">What the current methods recover</h2>
-            <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-700">We hid 8,920 known bases in contiguous 20-base gaps inside the final 20% of the same nine mitochondrial reference records. This checks simulated gap filling only; it is not an independent-specimen or real damaged-read test.</p>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-800">Current checkpoint · benchmark rerun {benchmark.generatedAt}</p>
+            <h2 id="benchmark-title" className="mt-1 text-2xl font-semibold text-slate-950">CNN + BiGRU masked-base benchmark</h2>
+            <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-700">The model recovered 3,056 of 8,920 known bases after we replaced them with N in contiguous 20-base gaps. The gaps came from the final 20% of the same nine mitochondrial reference records used in the project. This is a simulated-mask check, not a test on independent specimens or naturally damaged ancient reads.</p>
           </div>
-          <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="mt-5 grid gap-3 sm:grid-cols-2">
             <BenchmarkMetric label="CNN + BiGRU" value={`${(benchmark.overall.neural.accuracy * 100).toFixed(2)}%`} detail={`${format(benchmark.overall.neural.correct)} / ${format(benchmark.overall.neural.evaluated)} masked bases`} />
-            <BenchmarkMetric label="Local-context baseline" value={`${(benchmark.overall.same_reference_context.accuracy * 100).toFixed(2)}%`} detail="Bidirectional order-0 to order-3 context" />
-            <BenchmarkMetric label="Living-relative transfer" value={`${(benchmark.overall.sister_reference.accuracy * 100).toFixed(2)}%`} detail="Copies aligned bases; leaves gaps unknown" />
-            <BenchmarkMetric label="Reference-first hybrid" value={`${(benchmark.overall.reference_first_hybrid.accuracy * 100).toFixed(2)}%`} detail="Relative-copy first, CNN fallback for unaligned gaps" />
+            <BenchmarkMetric label="Simple sequence-context baseline" value={`${(benchmark.overall.same_reference_context.accuracy * 100).toFixed(2)}%`} detail={`${format(benchmark.overall.same_reference_context.correct)} / ${format(benchmark.overall.same_reference_context.evaluated)} masked bases`} />
           </dl>
-          <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950"><strong>Interpretation:</strong> the hybrid’s higher score mostly reflects copying a close living-relative sequence. It is a comparison tool, not accuracy on real ancient DNA, and it cannot recover extinct-specific variants.</p>
+          <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950"><strong>How this differs from Model Results:</strong> this page shows a fixed benchmark across nine reference records. Model Results shows the separate score for the sequence and positions you masked in your current browser session. Neither score is accuracy on naturally damaged ancient DNA.</p>
+          <div className="mt-5 border-t border-slate-200 pt-5">
+            <h3 className="text-base font-semibold text-slate-950">CNN + BiGRU results by reference</h3>
+            <p className="mt-1 text-sm leading-6 text-slate-600">Each percentage is correct guesses divided by the deliberately hidden bases for that reference.</p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {Object.entries(benchmark.bySpecies).map(([id, item]) => {
+                const score = item.methods.neural;
+                return <article key={id} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                  <div className="flex items-center justify-between gap-3"><h4 className="text-sm font-semibold text-slate-900">{item.commonName}</h4><span className="font-mono text-sm font-bold tabular-nums text-teal-900">{(score.accuracy * 100).toFixed(1)}%</span></div>
+                  <p className="mt-1 text-xs text-slate-600">{format(score.correct)} / {format(score.evaluated)} hidden bases matched</p>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-teal-700" style={{ width: `${score.accuracy * 100}%` }} /></div>
+                </article>;
+              })}
+            </div>
+            <p className="mt-3 text-xs leading-5 text-slate-600">These are base-filling scores grouped by reference label. The model does not classify which species an unknown sequence belongs to. The site’s saber-toothed cat entry is not in this nine-reference benchmark.</p>
+          </div>
         </section>
 
         <section aria-labelledby="pilot-title" className="mb-8 rounded-2xl border border-teal-200 bg-white p-5 shadow-sm sm:p-7">

@@ -1,6 +1,6 @@
 {
   "title": "Synthetic mitochondrial gap-fill baseline comparison",
-  "generatedAt": "2026-12-07",
+  "generatedAt": "2026-12-11",
   "scope": "Curated reference sequences with simulated 20-base N gaps in final 20% contiguous region of the same accession. This does not test real ancient reads, deamination repair, independent specimens, or species identification.",
   "windowSize": 128,
   "masking": "Two 20-base contiguous gaps per non-overlapping validation window; target bases were known reference bases.",
