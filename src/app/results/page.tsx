@@ -17,6 +17,7 @@ type SavedRun = {
   recordLabel?: string;
   recordDescription?: string;
   neural?: ReconstructionOutput;
+  maskedTruth?: Array<{ index: number; base: string }>;
   updatedAt: string;
 };
 
@@ -35,7 +36,19 @@ function readSavedRun(): SavedRun | null {
     const value = window.sessionStorage.getItem(STORAGE_KEY);
     if (value) {
       const parsed = JSON.parse(value) as SavedRun;
-      if (typeof parsed.sequence === "string" && parsed.neural) return parsed;
+      if (typeof parsed.sequence === "string" && parsed.neural) {
+        if (Array.isArray(parsed.maskedTruth)) return parsed;
+        const workspaceValue = window.sessionStorage.getItem(WORKSPACE_STORAGE_KEY);
+        if (workspaceValue) {
+          const workspace = JSON.parse(workspaceValue) as { records?: Array<{ localId: string; sequence: string }>; activeId?: string; maskedPositions?: number[] };
+          const active = workspace.records?.find((record) => record.localId === workspace.activeId) ?? workspace.records?.[0];
+          if (active && active.sequence.length === parsed.sequence.length) {
+            parsed.maskedTruth = (workspace.maskedPositions ?? []).filter((index) => Number.isInteger(index) && index >= 0 && index < active.sequence.length)
+              .map((index) => ({ index, base: active.sequence[index].toUpperCase() }));
+          }
+        }
+        return parsed;
+      }
     }
 
     // The reconstruction workspace is the source of truth for the active input and
@@ -67,6 +80,7 @@ function readSavedRun(): SavedRun | null {
       recordLabel: activeRecord.identifier,
       recordDescription: activeRecord.description,
       neural,
+      maskedTruth: Array.from(maskedIndexes).map((index) => ({ index, base: activeRecord.sequence[index].toUpperCase() })),
       updatedAt: new Date().toISOString(),
     };
   } catch {
@@ -107,6 +121,29 @@ function CompositionBar({ label, sequence }: { label: string; sequence: string }
   );
 }
 
+function HiddenBaseDetails({ truth, prediction }: { truth: Array<{ index: number; base: string }>; prediction?: string }) {
+  const counts = truth.reduce<Record<string, number>>((result, item) => {
+    result[item.base] = (result[item.base] ?? 0) + 1;
+    return result;
+  }, {});
+  const correct = truth.reduce((sum, item) => sum + (prediction?.[item.index]?.toUpperCase() === item.base ? 1 : 0), 0);
+  return (
+    <details className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <summary className="cursor-pointer font-semibold text-slate-900">Show hidden original bases, including G ({truth.length} positions)</summary>
+      <p className="mt-2 text-sm text-slate-700">Hidden originals: {Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)).map(([base, count]) => `${base} ${count}`).join(" · ")}. Matched by the model: {correct} of {truth.length}.</p>
+      <div className="mt-3 max-h-72 overflow-auto rounded-lg border border-slate-200 bg-white">
+        <table className="w-full text-left text-sm">
+          <thead className="sticky top-0 bg-slate-100 text-xs uppercase tracking-wide text-slate-600"><tr><th className="px-3 py-2">Position</th><th className="px-3 py-2">Hidden original</th><th className="px-3 py-2">Model guess</th><th className="px-3 py-2">Match</th></tr></thead>
+          <tbody>{truth.map(({ index, base }) => {
+            const guess = prediction?.[index]?.toUpperCase();
+            return <tr key={index} className="border-t border-slate-100"><td className="px-3 py-2 font-mono tabular-nums">{(index + 1).toLocaleString()}</td><td className="px-3 py-2 font-mono font-bold">{base}</td><td className="px-3 py-2 font-mono">{guess ?? "—"}</td><td className="px-3 py-2">{guess ? (guess === base ? "Yes" : "No") : "No output"}</td></tr>;
+          })}</tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
 export default function ModelResultsPage() {
   const [run, setRun] = useState<SavedRun | null>(null);
   const refresh = useCallback(() => setRun(readSavedRun()), []);
@@ -123,6 +160,8 @@ export default function ModelResultsPage() {
 
   const input = run?.sequence ?? "";
   const neuralSequence = run?.neural?.reconstructedSequence;
+  const inputCounts = composition(input);
+  const outputCounts = composition(neuralSequence ?? "");
 
   return (
     <WorkspaceShell active="/results">
@@ -158,6 +197,33 @@ export default function ModelResultsPage() {
                 <CompositionBar label="Input sequence" sequence={input} />
                 {neuralSequence && <CompositionBar label="CNN + BiGRU output" sequence={neuralSequence} />}
               </div>
+
+              {neuralSequence && (
+                <div className="mt-6 grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.2fr)]">
+                  <div className="rounded-xl border border-teal-100 bg-teal-50/70 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-teal-800">Model-filled positions</p>
+                    <p className="mt-1 font-mono text-2xl font-bold tabular-nums text-slate-950">{run.neural?.totalRepairedBases.toLocaleString() ?? "0"}</p>
+                    <p className="mt-1 text-xs leading-5 text-slate-600">Unknown or masked input positions the model filled.</p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-600">Change in base counts · output minus input</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {BASES.map(({ key, label, color }) => {
+                        const change = outputCounts[key] - inputCounts[key];
+                        return (
+                          <span key={key} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm tabular-nums text-slate-800" title={`${label}: ${change > 0 ? "+" : ""}${change}`}>
+                            <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${color}`} />
+                            <span className="font-semibold">{key}</span>
+                            <span>{change > 0 ? "+" : ""}{change.toLocaleString()}</span>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {!!run.maskedTruth?.length && <HiddenBaseDetails truth={run.maskedTruth} prediction={neuralSequence} />}
 
               <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600">
                 {BASES.map(({ key, label, color }) => <span key={key} className="inline-flex items-center gap-1.5"><span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${color}`} />{key} · {label}</span>)}
