@@ -162,6 +162,8 @@ export default function ModelResultsPage() {
   const neuralSequence = run?.neural?.reconstructedSequence;
   const inputCounts = composition(input);
   const outputCounts = composition(neuralSequence ?? "");
+  const maskedTruth = run?.maskedTruth ?? [];
+  const matchedMaskedBases = maskedTruth.reduce((total, item) => total + (neuralSequence?.[item.index]?.toUpperCase() === item.base ? 1 : 0), 0);
 
   return (
     <WorkspaceShell active="/results">
@@ -197,6 +199,19 @@ export default function ModelResultsPage() {
                 <CompositionBar label="Input sequence" sequence={input} />
                 {neuralSequence && <CompositionBar label="CNN + BiGRU output" sequence={neuralSequence} />}
               </div>
+
+              {maskedTruth.length > 0 && neuralSequence && (
+                <div className="mt-6 rounded-xl border border-teal-200 bg-teal-50/70 p-4 sm:flex sm:items-center sm:justify-between sm:gap-5">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-teal-900">This run · deliberately hidden known bases</p>
+                    <p className="mt-1 text-sm leading-5 text-slate-700">Exact matches at the positions masked in your current input. This score is separate from the fixed benchmark on Research Data.</p>
+                  </div>
+                  <div className="mt-3 shrink-0 sm:mt-0 sm:text-right">
+                    <p className="font-mono text-3xl font-bold tabular-nums text-slate-950">{(matchedMaskedBases / maskedTruth.length * 100).toFixed(1)}%</p>
+                    <p className="text-sm tabular-nums text-slate-700">{matchedMaskedBases} / {maskedTruth.length} matched</p>
+                  </div>
+                </div>
+              )}
 
               {neuralSequence && (
                 <div className="mt-6 grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.2fr)]">

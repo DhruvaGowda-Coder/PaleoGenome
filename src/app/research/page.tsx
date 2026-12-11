@@ -35,18 +35,18 @@ export default function ResearchDataPage() {
 
         <section aria-labelledby="benchmark-title" className="mb-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
           <div className="border-b border-slate-200 pb-4">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-800">Current checkpoint · benchmark rerun {benchmark.generatedAt}</p>
-            <h2 id="benchmark-title" className="mt-1 text-2xl font-semibold text-slate-950">CNN + BiGRU masked-base benchmark</h2>
-            <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-700">The model recovered 3,056 of 8,920 known bases after we replaced them with N in contiguous 20-base gaps. The gaps came from the final 20% of the same nine mitochondrial reference records used in the project. This is a simulated-mask check, not a test on independent specimens or naturally damaged ancient reads.</p>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-800">Fixed held-out benchmark · rerun {benchmark.generatedAt}</p>
+            <h2 id="benchmark-title" className="mt-1 text-2xl font-semibold text-slate-950">CNN + BiGRU synthetic-gap benchmark</h2>
+            <p className="mt-2 max-w-4xl text-sm leading-6 text-slate-700">The 34.26% below is the checkpoint’s fixed score across 8,920 known bases hidden in contiguous 20-base gaps from nine mitochondrial reference records. It does not change when you run the 500 bp demo; that run’s separate score is on Model Results. This is a simulated-mask check, not a test on independent specimens or naturally damaged ancient reads.</p>
           </div>
           <dl className="mt-5 grid gap-3 sm:grid-cols-2">
-            <BenchmarkMetric label="CNN + BiGRU" value={`${(benchmark.overall.neural.accuracy * 100).toFixed(2)}%`} detail={`${format(benchmark.overall.neural.correct)} / ${format(benchmark.overall.neural.evaluated)} masked bases`} />
-            <BenchmarkMetric label="Simple sequence-context baseline" value={`${(benchmark.overall.same_reference_context.accuracy * 100).toFixed(2)}%`} detail={`${format(benchmark.overall.same_reference_context.correct)} / ${format(benchmark.overall.same_reference_context.evaluated)} masked bases`} />
+            <BenchmarkMetric label="Fixed benchmark · CNN + BiGRU" value={`${(benchmark.overall.neural.accuracy * 100).toFixed(2)}%`} detail={`${format(benchmark.overall.neural.correct)} / ${format(benchmark.overall.neural.evaluated)} synthetic gaps matched`} />
+            <BenchmarkMetric label="Fixed benchmark · sequence-context baseline" value={`${(benchmark.overall.same_reference_context.accuracy * 100).toFixed(2)}%`} detail={`${format(benchmark.overall.same_reference_context.correct)} / ${format(benchmark.overall.same_reference_context.evaluated)} synthetic gaps matched`} />
           </dl>
           <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950"><strong>How this differs from Model Results:</strong> this page shows a fixed benchmark across nine reference records. Model Results shows the separate score for the sequence and positions you masked in your current browser session. Neither score is accuracy on naturally damaged ancient DNA.</p>
           <div className="mt-5 border-t border-slate-200 pt-5">
-            <h3 className="text-base font-semibold text-slate-950">CNN + BiGRU results by reference</h3>
-            <p className="mt-1 text-sm leading-6 text-slate-600">Each percentage is correct guesses divided by the deliberately hidden bases for that reference.</p>
+            <h3 className="text-base font-semibold text-slate-950">Fixed benchmark by reference · CNN + BiGRU</h3>
+            <p className="mt-1 text-sm leading-6 text-slate-600">These percentages are benchmark scores for simulated gaps, grouped by reference; they are not the score for your current run.</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {Object.entries(benchmark.bySpecies).map(([id, item]) => {
                 const score = item.methods.neural;
